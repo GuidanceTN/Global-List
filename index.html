@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fortune 500 Dashboard - 2025 List</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%);
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #1e293b;
+            padding: 24px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+        }
+
+        .glass-card:hover {
+            background: rgba(255, 255, 255, 0.85);
+            border-color: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .logo {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 700;
+            font-family: 'Space Mono', monospace;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e293b, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), transparent);
+        }
+
+        .stat-card .label {
+            color: #64748b;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            font-family: 'Space Mono', monospace;
+            color: #1e293b;
+        }
+
+        .stat-card .icon {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 28px;
+        }
+
+        /* Filters */
+        .filters {
+            padding: 20px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .search-input:focus {
+            border-color: #6366f1;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .search-input::placeholder {
+            color: #94a3b8;
+        }
+
+        select {
+            min-width: 180px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        select:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        select option {
+            background: #fff;
+            color: #1e293b;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: rgba(255, 255, 255, 0.9);
+            color: #475569;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .btn:hover {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: #6366f1;
+            color: #6366f1;
+        }
+
+        .btn.active {
+            background: #6366f1;
+            border-color: #6366f1;
+            color: #fff;
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            padding: 24px;
+        }
+
+        .chart-card h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Table */
+        .table-container {
+            overflow: hidden;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead tr {
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            padding: 16px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+            transition: color 0.2s ease;
+        }
+
+        th:hover {
+            color: #6366f1;
+        }
+
+        th.sorted {
+            color: #6366f1;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #f1f5f9;
+            transition: all 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        td {
+            padding: 14px 16px;
+        }
+
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: 'Space Mono', monospace;
+            color: #475569;
+        }
+
+        .rank-badge.top10 {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #fff;
+        }
+
+        .company-name {
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .sector-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mono {
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            color: #334155;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .pill-positive {
+            background: rgba(16, 185, 129, 0.12);
+            color: #059669;
+        }
+
+        .pill-negative {
+            background: rgba(239, 68, 68, 0.12);
+            color: #dc2626;
+        }
+
+        .text-negative {
+            color: #dc2626;
+        }
+
+        .table-footer {
+            padding: 16px 20px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        /* View Toggle */
+        .view-table { display: block; }
+        .view-charts { display: none; }
+
+        body.charts-view .view-table { display: none; }
+        body.charts-view .view-charts { display: grid; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 16px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filters {
+                flex-direction: column;
+            }
+
+            .search-input, select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">F5</div>
+            <div>
+                <h1>Fortune 500 Dashboard</h1>
+                <p>📅 2025 Official List • America's Largest Companies by Revenue</p>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <!-- Filters -->
+        <div class="glass-card filters">
+            <input type="text" class="search-input" id="searchInput" placeholder="🔍 Search companies...">
+            <select id="sectorFilter">
+                <option value="All">All Sectors</option>
+            </select>
+            <div class="btn-group">
+                <button class="btn active" id="tableBtn" onclick="setView('table')">📋 Table</button>
+                <button class="btn" id="chartsBtn" onclick="setView('charts')">📊 Charts</button>
+            </div>
+        </div>
+
+        <!-- Charts View -->
+        <div class="charts-grid view-charts">
+            <div class="glass-card chart-card">
+                <h3>📊 Top Companies by Revenue</h3>
+                <div class="chart-container">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+            <div class="glass-card chart-card">
+                <h3>🥧 Revenue by Sector</h3>
+                <div class="chart-container">
+                    <canvas id="sectorChart"></canvas>
+                </div>
+            </div>
+            <div class="glass-card chart-card">
+                <h3>🚀 Fastest Growing (Revenue YoY)</h3>
+                <div class="chart-container">
+                    <canvas id="growthChart"></canvas>
+                </div>
+            </div>
+            <div class="glass-card chart-card">
+                <h3>💰 Top Companies by Profit</h3>
+                <div class="chart-container">
+                    <canvas id="profitChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table View -->
+        <div class="glass-card table-container view-table">
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-sort="rank" class="sorted" style="text-align: center;">Rank ↑</th>
+                            <th data-sort="name" style="text-align: left;">Company</th>
+                            <th data-sort="sector" style="text-align: left;">Sector</th>
+                            <th data-sort="revenue" style="text-align: right;">Revenue</th>
+                            <th data-sort="profits" style="text-align: right;">Profits</th>
+                            <th data-sort="marketValue" style="text-align: right;">Market Cap</th>
+                            <th data-sort="employees" style="text-align: right;">Employees</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+            <div class="table-footer">
+                <span id="tableCount">Showing 0 companies</span>
+                <span id="tableSource">Source: Fortune 500 (2025 Official List)</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fortune 500 Data
+        const fortune500Data = [
+            { rank: 1, name: "Walmart", revenue: 680985, revenueChange: 5.1, profits: 19436, profitsChange: 25.3, assets: 260823, marketValue: 703799.2, employees: 2100000, sector: "Retailing" },
+            { rank: 2, name: "Amazon", revenue: 637959, revenueChange: 11, profits: 59248, profitsChange: 94.7, assets: 624894, marketValue: 2016324, employees: 1556000, sector: "Technology" },
+            { rank: 3, name: "UnitedHealth Group", revenue: 400278, revenueChange: 7.7, profits: 14405, profitsChange: -35.6, assets: 298278, marketValue: 479080.6, employees: 400000, sector: "Health Care" },
+            { rank: 4, name: "Apple", revenue: 391035, revenueChange: 2, profits: 93736, profitsChange: -3.4, assets: 364980, marketValue: 3336853.1, employees: 164000, sector: "Technology" },
+            { rank: 5, name: "CVS Health", revenue: 372809, revenueChange: 4.2, profits: 4614, profitsChange: -44.7, assets: 253215, marketValue: 85418.9, employees: 259500, sector: "Health Care" },
+            { rank: 6, name: "Berkshire Hathaway", revenue: 371433, revenueChange: 1.9, profits: 88995, profitsChange: -7.5, assets: 1153881, marketValue: 1148720.3, employees: 392400, sector: "Financials" },
+            { rank: 7, name: "Alphabet", revenue: 350018, revenueChange: 13.9, profits: 100118, profitsChange: 35.7, assets: 450256, marketValue: 1894485.5, employees: 183323, sector: "Technology" },
+            { rank: 8, name: "Exxon Mobil", revenue: 349585, revenueChange: 1.5, profits: 33680, profitsChange: -6.5, assets: 453475, marketValue: 516054.3, employees: 60900, sector: "Energy" },
+            { rank: 9, name: "McKesson", revenue: 308951, revenueChange: 11.7, profits: 3002, profitsChange: -15.7, assets: 67443, marketValue: 84343.4, employees: 48000, sector: "Health Care" },
+            { rank: 10, name: "Cencora", revenue: 293958.6, revenueChange: 12.1, profits: 1509.1, profitsChange: -13.5, assets: 67101.7, marketValue: 53869.5, employees: 44000, sector: "Health Care" },
+            { rank: 11, name: "JPMorgan Chase", revenue: 278906, revenueChange: 16.5, profits: 58471, profitsChange: 18, assets: 4002814, marketValue: 685884.8, employees: 317233, sector: "Financials" },
+            { rank: 12, name: "Costco Wholesale", revenue: 254453, revenueChange: 5, profits: 7367, profitsChange: 17.1, assets: 69831, marketValue: 419626.8, employees: 333000, sector: "Retailing" },
+            { rank: 13, name: "Cigna", revenue: 247121, revenueChange: 26.6, profits: 3434, profitsChange: -33.5, assets: 155881, marketValue: 89194.6, employees: 72398, sector: "Health Care" },
+            { rank: 14, name: "Microsoft", revenue: 245122, revenueChange: 15.7, profits: 88136, profitsChange: 21.8, assets: 512163, marketValue: 2790642.6, employees: 228000, sector: "Technology" },
+            { rank: 15, name: "Cardinal Health", revenue: 226827, revenueChange: 10.6, profits: 852, profitsChange: 226.4, assets: 45121, marketValue: 33280.8, employees: 48411, sector: "Health Care" },
+            { rank: 16, name: "Chevron", revenue: 202792, revenueChange: 0.9, profits: 17661, profitsChange: -17.4, assets: 256938, marketValue: 292710, employees: 45298, sector: "Energy" },
+            { rank: 17, name: "Bank of America", revenue: 192434, revenueChange: 11.9, profits: 27132, profitsChange: 2.3, assets: 3261519, marketValue: 317264.8, employees: 213193, sector: "Financials" },
+            { rank: 18, name: "General Motors", revenue: 187442, revenueChange: 9.1, profits: 6008, profitsChange: -40.7, assets: 279761, marketValue: 46794.9, employees: 162000, sector: "Motor Vehicles & Parts" },
+            { rank: 19, name: "Ford Motor", revenue: 184992, revenueChange: 5, profits: 5879, profitsChange: 35.2, assets: 285196, marketValue: 39884.8, employees: 171000, sector: "Motor Vehicles & Parts" },
+            { rank: 20, name: "Elevance Health", revenue: 177011, revenueChange: 3.3, profits: 5980, profitsChange: -0.1, assets: 116889, marketValue: 98469.3, employees: 103679, sector: "Health Care" },
+            { rank: 21, name: "Citigroup", revenue: 170757, revenueChange: 8.9, profits: 12682, profitsChange: 37.4, assets: 2352945, marketValue: 133614.5, employees: 227855, sector: "Financials" },
+            { rank: 22, name: "Meta Platforms", revenue: 164501, revenueChange: 21.9, profits: 62360, profitsChange: 59.5, assets: 276054, marketValue: 1460299.9, employees: 74067, sector: "Technology" },
+            { rank: 23, name: "Centene", revenue: 163071, revenueChange: 5.9, profits: 3305, profitsChange: 22.3, assets: 82445, marketValue: 30115.8, employees: 60500, sector: "Health Care" },
+            { rank: 24, name: "Home Depot", revenue: 159514, revenueChange: 4.5, profits: 14806, profitsChange: -2.2, assets: 96119, marketValue: 364302.8, employees: 470100, sector: "Retailing" },
+            { rank: 25, name: "Fannie Mae", revenue: 152670, revenueChange: 8.1, profits: 16978, profitsChange: -2.5, assets: 4349731, marketValue: 7319.1, employees: 8200, sector: "Financials" },
+            { rank: 26, name: "Walgreens Boots Alliance", revenue: 147658, revenueChange: 6.2, profits: -8636, profitsChange: null, assets: 81037, marketValue: 9659.1, employees: 252500, sector: "Health Care" },
+            { rank: 27, name: "Kroger", revenue: 147123, revenueChange: -1.9, profits: 2665, profitsChange: 23.2, assets: 52616, marketValue: 44540, employees: 409000, sector: "Retailing" },
+            { rank: 28, name: "Phillips 66", revenue: 145496, revenueChange: -2.9, profits: 2117, profitsChange: -69.8, assets: 72582, marketValue: 50342.6, employees: 13200, sector: "Energy" },
+            { rank: 29, name: "Marathon Petroleum", revenue: 140412, revenueChange: -6.6, profits: 3445, profitsChange: -64.4, assets: 78858, marketValue: 45387, employees: 18300, sector: "Energy" },
+            { rank: 30, name: "Verizon Communications", revenue: 134788, revenueChange: 0.6, profits: 17506, profitsChange: 50.7, assets: 384711, marketValue: 190952.2, employees: 99600, sector: "Telecommunications" },
+            { rank: 31, name: "Nvidia", revenue: 130497, revenueChange: 114.2, profits: 72880, profitsChange: 144.9, assets: 111601, marketValue: 2644472, employees: 36000, sector: "Technology" },
+            { rank: 32, name: "Goldman Sachs Group", revenue: 126853, revenueChange: 17, profits: 14276, profitsChange: 67.6, assets: 1675972, marketValue: 176092.4, employees: 46500, sector: "Financials" },
+            { rank: 33, name: "Wells Fargo", revenue: 125397, revenueChange: 8.7, profits: 19722, profitsChange: 3, assets: 1929845, marketValue: 234405.8, employees: 217502, sector: "Financials" },
+            { rank: 34, name: "Valero Energy", revenue: 123974, revenueChange: -10.8, profits: 2770, profitsChange: -68.6, assets: 60143, marketValue: 41530.8, employees: 9910, sector: "Energy" },
+            { rank: 35, name: "Comcast", revenue: 123731, revenueChange: 1.8, profits: 16192, profitsChange: 5.2, assets: 266211, marketValue: 139519.7, employees: 182000, sector: "Media" },
+            { rank: 36, name: "State Farm Insurance", revenue: 122951, revenueChange: 18, profits: 5287.3, profitsChange: null, assets: 367414, marketValue: null, employees: 67381, sector: "Financials" },
+            { rank: 37, name: "AT&T", revenue: 122336, revenueChange: -0.1, profits: 10948, profitsChange: -24, assets: 394795, marketValue: 202999, employees: 140990, sector: "Telecommunications" },
+            { rank: 38, name: "Freddie Mac", revenue: 122052, revenueChange: 13, profits: 11858, profitsChange: 12.5, assets: 3386692, marketValue: 3477.8, employees: 8090, sector: "Financials" },
+            { rank: 39, name: "Humana", revenue: 117761, revenueChange: 10.7, profits: 1207, profitsChange: -51.5, assets: 46479, marketValue: 31935.3, employees: 65680, sector: "Health Care" },
+            { rank: 40, name: "Morgan Stanley", revenue: 107285, revenueChange: 11.5, profits: 13390, profitsChange: 47.4, assets: 1215071, marketValue: 188171.9, employees: 80478, sector: "Financials" },
+            { rank: 41, name: "Target", revenue: 106566, revenueChange: -0.8, profits: 4091, profitsChange: -1.1, assets: 57769, marketValue: 47544, employees: 440000, sector: "Retailing" },
+            { rank: 43, name: "Tesla", revenue: 97690, revenueChange: 0.9, profits: 7091, profitsChange: -52.7, assets: 122070, marketValue: 833592.6, employees: 125665, sector: "Motor Vehicles & Parts" },
+            { rank: 44, name: "Dell Technologies", revenue: 95567, revenueChange: 8.1, profits: 4592, profitsChange: 35.5, assets: 79746, marketValue: 63608.2, employees: 108000, sector: "Technology" },
+            { rank: 45, name: "PepsiCo", revenue: 91854, revenueChange: 0.4, profits: 9578, profitsChange: 5.6, assets: 99467, marketValue: 205614.5, employees: 319000, sector: "Food, Beverages & Tobacco" },
+            { rank: 46, name: "Walt Disney", revenue: 91361, revenueChange: 2.8, profits: 4972, profitsChange: 111.2, assets: 196219, marketValue: 178428.8, employees: 205040, sector: "Media" },
+            { rank: 47, name: "UPS", revenue: 91070, revenueChange: 0.1, profits: 5782, profitsChange: -13.8, assets: 70070, marketValue: 93220, employees: 372180, sector: "Transportation" },
+            { rank: 48, name: "Johnson & Johnson", revenue: 88821, revenueChange: -6.7, profits: 14066, profitsChange: -60, assets: 180104, marketValue: 399649.1, employees: 138100, sector: "Health Care" },
+            { rank: 49, name: "FedEx", revenue: 87693, revenueChange: -2.7, profits: 4331, profitsChange: 9, assets: 87007, marketValue: 58409.4, employees: 422100, sector: "Transportation" },
+            { rank: 50, name: "Archer Daniels Midland", revenue: 85530, revenueChange: -8.9, profits: 1800, profitsChange: -48.3, assets: 53271, marketValue: 23052.3, employees: 43213, sector: "Food, Beverages & Tobacco" },
+            { rank: 51, name: "Procter & Gamble", revenue: 84039, revenueChange: 2.5, profits: 14879, profitsChange: 1.5, assets: 122370, marketValue: 399609.6, employees: 108000, sector: "Household Products" },
+            { rank: 52, name: "Lowe's", revenue: 83674, revenueChange: -3.1, profits: 6957, profitsChange: -10, assets: 43102, marketValue: 130540.4, employees: 215500, sector: "Retailing" },
+            { rank: 54, name: "RTX", revenue: 80738, revenueChange: 17.1, profits: 4774, profitsChange: 49.4, assets: 162861, marketValue: 176846, employees: 186000, sector: "Aerospace & Defense" },
+            { rank: 57, name: "Progressive", revenue: 75372, revenueChange: 21.4, profits: 8480, profitsChange: 117.3, assets: 105745, marketValue: 165910.7, employees: 66308, sector: "Financials" },
+            { rank: 59, name: "Lockheed Martin", revenue: 71043, revenueChange: 5.1, profits: 5336, profitsChange: -22.9, assets: 55617, marketValue: 104786.1, employees: 121000, sector: "Aerospace & Defense" },
+            { rank: 63, name: "Boeing", revenue: 66517, revenueChange: -14.5, profits: -11817, profitsChange: null, assets: 156363, marketValue: 128323.1, employees: 172000, sector: "Aerospace & Defense" },
+            { rank: 64, name: "Caterpillar", revenue: 64809, revenueChange: -3.4, profits: 10792, profitsChange: 4.4, assets: 87764, marketValue: 157622, employees: 112900, sector: "Industrials" },
+            { rank: 65, name: "Merck", revenue: 64168, revenueChange: 6.7, profits: 17117, profitsChange: 4589.6, assets: 117106, marketValue: 226737, employees: 74000, sector: "Health Care" },
+            { rank: 67, name: "Pfizer", revenue: 63627, revenueChange: 8.8, profits: 8031, profitsChange: 279, assets: 213396, marketValue: 143714.7, employees: 81000, sector: "Health Care" },
+            { rank: 68, name: "IBM", revenue: 62753, revenueChange: 1.4, profits: 6023, profitsChange: -19.7, assets: 137175, marketValue: 230573.5, employees: 284500, sector: "Technology" },
+            { rank: 86, name: "Intel", revenue: 53101, revenueChange: -2.1, profits: -18756, profitsChange: -1210.5, assets: 196485, marketValue: 99029, employees: 108900, sector: "Technology" },
+            { rank: 87, name: "Oracle", revenue: 52961, revenueChange: 6, profits: 10467, profitsChange: 23.1, assets: 140976, marketValue: 392060, employees: 159000, sector: "Technology" },
+            { rank: 88, name: "Broadcom", revenue: 52432, revenueChange: 46.4, profits: 5895, profitsChange: -58.1, assets: 165645, marketValue: 787244.2, employees: 37000, sector: "Technology" },
+            { rank: 90, name: "Nike", revenue: 51362, revenueChange: 0.3, profits: 5700, profitsChange: 12.4, assets: 38110, marketValue: 93895, employees: 79400, sector: "Apparel" },
+            { rank: 97, name: "Coca-Cola", revenue: 47061, revenueChange: 2.9, profits: 10631, profitsChange: -0.8, assets: 100549, marketValue: 308221.5, employees: 69700, sector: "Food, Beverages & Tobacco" },
+            { rank: 100, name: "Eli Lilly", revenue: 45042.7, revenueChange: 32, profits: 10590, profitsChange: 102.1, assets: 78714.9, marketValue: 782953.7, employees: 47000, sector: "Health Care" },
+            { rank: 101, name: "Uber Technologies", revenue: 43978, revenueChange: 18, profits: 9856, profitsChange: 422.3, assets: 51244, marketValue: 152369.1, employees: 31100, sector: "Technology" },
+            { rank: 116, name: "Netflix", revenue: 39001, revenueChange: 15.6, profits: 8711.6, profitsChange: 61.1, assets: 53630.4, marketValue: 398896.3, employees: 14000, sector: "Media" },
+            { rank: 127, name: "Visa", revenue: 35926, revenueChange: 10, profits: 19743, profitsChange: 14.3, assets: 94511, marketValue: 685904.9, employees: 31600, sector: "Financials" },
+            { rank: 152, name: "Mastercard", revenue: 28167, revenueChange: 12.2, profits: 12874, profitsChange: 15, assets: 48081, marketValue: 499725.7, employees: 35300, sector: "Financials" },
+            { rank: 165, name: "McDonald's", revenue: 25920, revenueChange: 1.7, profits: 8223, profitsChange: -2.9, assets: 55182, marketValue: 223176.2, employees: 150000, sector: "Hotels, Restaurants & Leisure" },
+            { rank: 170, name: "Micron Technology", revenue: 25111, revenueChange: 61.6, profits: 778, profitsChange: null, assets: 69416, marketValue: 97105.8, employees: 48000, sector: "Technology" },
+            { rank: 201, name: "Adobe", revenue: 21505, revenueChange: 10.8, profits: 5560, profitsChange: 2.4, assets: 30230, marketValue: 163460.5, employees: 30709, sector: "Technology" },
+            { rank: 258, name: "Intuit", revenue: 16285, revenueChange: 13.3, profits: 2963, profitsChange: 24.3, assets: 32132, marketValue: 171648.3, employees: 24200, sector: "Technology" },
+            { rank: 292, name: "Super Micro Computer", revenue: 14989.3, revenueChange: 110.4, profits: 1152.7, profitsChange: 80.1, assets: 9826.1, marketValue: 20320.8, employees: 5684, sector: "Technology" },
+            { rank: 305, name: "S&P Global", revenue: 14208, revenueChange: 13.7, profits: 3852, profitsChange: 46.7, assets: 60221, marketValue: 159462.4, employees: 42350, sector: "Financials" },
+            { rank: 372, name: "Chipotle Mexican Grill", revenue: 11313.9, revenueChange: 14.6, profits: 1534.1, profitsChange: 24.9, assets: 9204.4, marketValue: 68051.5, employees: 130504, sector: "Hotels, Restaurants & Leisure" },
+            { rank: 382, name: "Airbnb", revenue: 11102, revenueChange: 11.9, profits: 2648, profitsChange: -44.7, assets: 20959, marketValue: 75324.3, employees: 7300, sector: "Technology" },
+            { rank: 386, name: "ServiceNow", revenue: 10984, revenueChange: 22.4, profits: 1425, profitsChange: -17.7, assets: 20383, marketValue: 164959.7, employees: 26293, sector: "Technology" },
+            { rank: 394, name: "DoorDash", revenue: 10722, revenueChange: 24.2, profits: 123, profitsChange: null, assets: 12845, marketValue: 76781, employees: 23700, sector: "Technology" },
+            { rank: 401, name: "Lululemon athletica", revenue: 10588.1, revenueChange: 10.1, profits: 1814.6, profitsChange: 17.1, assets: 7603.3, marketValue: 35595.7, employees: 39000, sector: "Apparel" },
+            { rank: 455, name: "Workday", revenue: 8446, revenueChange: 16.4, profits: 526, profitsChange: -61.9, assets: 17977, marketValue: 62119, employees: 20482, sector: "Technology" },
+            { rank: 470, name: "Palo Alto Networks", revenue: 8027.5, revenueChange: 16.5, profits: 2577.6, profitsChange: 486.2, assets: 19990.9, marketValue: 112980.7, employees: 15289, sector: "Technology" },
+        ];
+
+        // Sector colors
+        const sectorColors = {
+            "Technology": "#6366f1",
+            "Health Care": "#10b981",
+            "Financials": "#f59e0b",
+            "Retailing": "#ec4899",
+            "Energy": "#ef4444",
+            "Motor Vehicles & Parts": "#8b5cf6",
+            "Media": "#06b6d4",
+            "Aerospace & Defense": "#84cc16",
+            "Telecommunications": "#14b8a6",
+            "Food, Beverages & Tobacco": "#f97316",
+            "Transportation": "#a855f7",
+            "Household Products": "#d946ef",
+            "Industrials": "#64748b",
+            "Hotels, Restaurants & Leisure": "#fb7185",
+            "Apparel": "#c084fc",
+        };
+
+        // State
+        let currentData = [...fortune500Data];
+        let sortBy = 'rank';
+        let sortOrder = 'asc';
+        let charts = {};
+
+        // Utility functions
+        function formatNumber(num) {
+            if (num >= 1000000) return `$${(num / 1000000).toFixed(2)}T`;
+            if (num >= 1000) return `$${(num / 1000).toFixed(1)}B`;
+            return `$${num}M`;
+        }
+
+        function formatCompact(num) {
+            if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+            if (num >= 1000) return `${(num / 1000).toFixed(0)}K`;
+            return num.toLocaleString();
+        }
+
+        // Initialize sectors dropdown
+        function initSectors() {
+            const sectors = [...new Set(fortune500Data.map(d => d.sector))].sort();
+            const select = document.getElementById('sectorFilter');
+            sectors.forEach(sector => {
+                const option = document.createElement('option');
+                option.value = sector;
+                option.textContent = sector;
+                select.appendChild(option);
+            });
+        }
+
+        // Update stats cards
+        function updateStats() {
+            const totals = {
+                revenue: currentData.reduce((sum, d) => sum + d.revenue, 0),
+                profits: currentData.reduce((sum, d) => sum + d.profits, 0),
+                employees: currentData.reduce((sum, d) => sum + d.employees, 0),
+                marketValue: currentData.reduce((sum, d) => sum + (d.marketValue || 0), 0),
+            };
+
+            const stats = [
+                { label: 'Total Revenue', value: formatNumber(totals.revenue), accent: '#6366f1', icon: '📊' },
+                { label: 'Total Profits', value: formatNumber(totals.profits), accent: '#10b981', icon: '💰' },
+                { label: 'Market Value', value: formatNumber(totals.marketValue), accent: '#f59e0b', icon: '📈' },
+                { label: 'Employees', value: formatCompact(totals.employees), accent: '#ec4899', icon: '👥' },
+            ];
+
+            const grid = document.getElementById('statsGrid');
+            grid.innerHTML = stats.map(stat => `
+                <div class="glass-card stat-card" style="--accent: ${stat.accent}">
+                    <div class="label">${stat.label}</div>
+                    <div class="value">${stat.value}</div>
+                    <div class="icon">${stat.icon}</div>
+                </div>
+            `).join('');
+        }
+
+        // Update table
+        function updateTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = currentData.map((company, i) => `
+                <tr class="fade-in" style="animation-delay: ${i * 0.02}s">
+                    <td style="text-align: center;">
+                        <span class="rank-badge ${company.rank <= 10 ? 'top10' : ''}">${company.rank}</span>
+                    </td>
+                    <td class="company-name">${company.name}</td>
+                    <td>
+                        <span class="sector-tag" style="background: ${sectorColors[company.sector] || '#6366f1'}20; color: ${sectorColors[company.sector] || '#6366f1'}">
+                            ${company.sector}
+                        </span>
+                    </td>
+                    <td class="mono" style="text-align: right;">${formatNumber(company.revenue)}</td>
+                    <td class="mono ${company.profits < 0 ? 'text-negative' : ''}" style="text-align: right;">
+                        ${company.profits < 0 ? '-' : ''}${formatNumber(Math.abs(company.profits))}
+                    </td>
+                    <td class="mono" style="text-align: right;">${company.marketValue ? formatNumber(company.marketValue) : 'N/A'}</td>
+                    <td class="mono" style="text-align: right;">${formatCompact(company.employees)}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('tableCount').textContent = `Showing ${currentData.length} companies`;
+            document.getElementById('tableSource').textContent = 'Source: Fortune 500 (2025 Official List)';
+        }
+
+        // Filter and sort data
+        function filterAndSort() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const sector = document.getElementById('sectorFilter').value;
+
+            currentData = fortune500Data.filter(d => {
+                const matchesSearch = d.name.toLowerCase().includes(searchTerm);
+                const matchesSector = sector === 'All' || d.sector === sector;
+                return matchesSearch && matchesSector;
+            });
+
+            currentData.sort((a, b) => {
+                let aVal = a[sortBy];
+                let bVal = b[sortBy];
+                if (typeof aVal === 'string') {
+                    return sortOrder === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+                }
+                return sortOrder === 'asc' ? aVal - bVal : bVal - aVal;
+            });
+
+            updateStats();
+            updateTable();
+            updateCharts();
+        }
+
+        // Sort handler
+        function handleSort(column) {
+            if (sortBy === column) {
+                sortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortBy = column;
+                sortOrder = column === 'rank' ? 'asc' : 'desc';
+            }
+
+            // Update header styling
+            document.querySelectorAll('th').forEach(th => {
+                th.classList.remove('sorted');
+                th.textContent = th.textContent.replace(' ↑', '').replace(' ↓', '');
+            });
+            const sortedTh = document.querySelector(`th[data-sort="${column}"]`);
+            sortedTh.classList.add('sorted');
+            sortedTh.textContent += sortOrder === 'asc' ? ' ↑' : ' ↓';
+
+            filterAndSort();
+        }
+
+        // View toggle
+        function setView(view) {
+            document.body.classList.toggle('charts-view', view === 'charts');
+            document.getElementById('tableBtn').classList.toggle('active', view === 'table');
+            document.getElementById('chartsBtn').classList.toggle('active', view === 'charts');
+            if (view === 'charts') {
+                setTimeout(updateCharts, 100);
+            }
+        }
+
+        // Initialize and update charts
+        function updateCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: { color: '#64748b', font: { family: 'DM Sans' } }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: '#64748b', font: { family: 'DM Sans', size: 10 } },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    y: {
+                        ticks: { color: '#64748b', font: { family: 'DM Sans', size: 10 } },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    }
+                }
+            };
+
+            // Revenue Chart
+            const revenueData = currentData.slice(0, 10);
+            if (charts.revenue) charts.revenue.destroy();
+            charts.revenue = new Chart(document.getElementById('revenueChart'), {
+                type: 'bar',
+                data: {
+                    labels: revenueData.map(d => d.name),
+                    datasets: [{
+                        data: revenueData.map(d => d.revenue),
+                        backgroundColor: '#6366f1',
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    indexAxis: 'y',
+                    plugins: { ...chartOptions.plugins, legend: { display: false } },
+                    scales: {
+                        ...chartOptions.scales,
+                        x: { ...chartOptions.scales.x, ticks: { ...chartOptions.scales.x.ticks, callback: v => `$${(v/1000).toFixed(0)}B` } }
+                    }
+                }
+            });
+
+            // Sector Chart
+            const sectorData = {};
+            currentData.forEach(d => {
+                if (!sectorData[d.sector]) sectorData[d.sector] = 0;
+                sectorData[d.sector] += d.revenue;
+            });
+            const sectorEntries = Object.entries(sectorData).sort((a, b) => b[1] - a[1]);
+
+            if (charts.sector) charts.sector.destroy();
+            charts.sector = new Chart(document.getElementById('sectorChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: sectorEntries.map(([s]) => s),
+                    datasets: [{
+                        data: sectorEntries.map(([, v]) => v),
+                        backgroundColor: sectorEntries.map(([s]) => sectorColors[s] || '#6366f1'),
+                        borderWidth: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: '#64748b', font: { family: 'DM Sans', size: 11 }, boxWidth: 12 }
+                        }
+                    }
+                }
+            });
+
+            // Growth Chart
+            const growthData = [...currentData]
+                .filter(d => d.revenueChange !== null)
+                .sort((a, b) => b.revenueChange - a.revenueChange)
+                .slice(0, 8);
+
+            if (charts.growth) charts.growth.destroy();
+            charts.growth = new Chart(document.getElementById('growthChart'), {
+                type: 'bar',
+                data: {
+                    labels: growthData.map(d => d.name),
+                    datasets: [{
+                        data: growthData.map(d => d.revenueChange),
+                        backgroundColor: '#10b981',
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: { ...chartOptions.plugins, legend: { display: false } },
+                    scales: {
+                        ...chartOptions.scales,
+                        x: { ...chartOptions.scales.x, ticks: { ...chartOptions.scales.x.ticks, maxRotation: 45 } },
+                        y: { ...chartOptions.scales.y, ticks: { ...chartOptions.scales.y.ticks, callback: v => `${v}%` } }
+                    }
+                }
+            });
+
+            // Profit Chart
+            const profitData = [...currentData]
+                .filter(d => d.profits > 0)
+                .sort((a, b) => b.profits - a.profits)
+                .slice(0, 10);
+
+            if (charts.profit) charts.profit.destroy();
+            charts.profit = new Chart(document.getElementById('profitChart'), {
+                type: 'bar',
+                data: {
+                    labels: profitData.map(d => d.name),
+                    datasets: [{
+                        data: profitData.map(d => d.profits),
+                        backgroundColor: '#f59e0b',
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    indexAxis: 'y',
+                    plugins: { ...chartOptions.plugins, legend: { display: false } },
+                    scales: {
+                        ...chartOptions.scales,
+                        x: { ...chartOptions.scales.x, ticks: { ...chartOptions.scales.x.ticks, callback: v => `$${(v/1000).toFixed(0)}B` } }
+                    }
+                }
+            });
+        }
+
+        // Event listeners
+        document.getElementById('searchInput').addEventListener('input', filterAndSort);
+        document.getElementById('sectorFilter').addEventListener('change', filterAndSort);
+        document.querySelectorAll('th[data-sort]').forEach(th => {
+            th.addEventListener('click', () => handleSort(th.dataset.sort));
+        });
+
+        // Initialize
+        initSectors();
+        filterAndSort();
+    </script>
+</body>
+</html>
