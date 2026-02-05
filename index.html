@@ -42,7 +42,6 @@
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
         }
 
-        /* Header */
         .header {
             display: flex;
             align-items: center;
@@ -61,6 +60,7 @@
             font-size: 24px;
             font-weight: 700;
             font-family: 'Space Mono', monospace;
+            color: white;
         }
 
         .header h1 {
@@ -77,7 +77,6 @@
             font-size: 14px;
         }
 
-        /* Stats Grid */
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -123,7 +122,6 @@
             font-size: 28px;
         }
 
-        /* Filters */
         .filters {
             padding: 20px;
             margin-bottom: 24px;
@@ -208,7 +206,6 @@
             color: #fff;
         }
 
-        /* Charts Grid */
         .charts-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
@@ -231,13 +228,14 @@
             height: 300px;
         }
 
-        /* Table */
         .table-container {
             overflow: hidden;
         }
 
         .table-scroll {
             overflow-x: auto;
+            max-height: 600px;
+            overflow-y: auto;
         }
 
         table {
@@ -247,6 +245,10 @@
 
         thead tr {
             border-bottom: 1px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+            background: rgba(255, 255, 255, 0.95);
+            z-index: 10;
         }
 
         th {
@@ -323,29 +325,6 @@
             color: #334155;
         }
 
-        .pill {
-            display: inline-flex;
-            align-items: center;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .pill-positive {
-            background: rgba(16, 185, 129, 0.12);
-            color: #059669;
-        }
-
-        .pill-negative {
-            background: rgba(239, 68, 68, 0.12);
-            color: #dc2626;
-        }
-
-        .text-negative {
-            color: #dc2626;
-        }
-
         .table-footer {
             padding: 16px 20px;
             border-top: 1px solid #e2e8f0;
@@ -356,14 +335,12 @@
             color: #64748b;
         }
 
-        /* View Toggle */
         .view-table { display: block; }
         .view-charts { display: none; }
 
         body.charts-view .view-table { display: none; }
         body.charts-view .view-charts { display: grid; }
 
-        /* Scrollbar */
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
@@ -383,7 +360,6 @@
             background: #94a3b8;
         }
 
-        /* Animations */
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
@@ -393,7 +369,6 @@
             animation: fadeIn 0.3s ease forwards;
         }
 
-        /* Responsive */
         @media (max-width: 768px) {
             body {
                 padding: 16px;
@@ -423,19 +398,16 @@
 </head>
 <body>
     <div class="container">
-        <!-- Header -->
         <div class="header">
             <div class="logo">F5</div>
             <div>
                 <h1>Fortune 500 Dashboard</h1>
-                <p>📅 2025 Official List • America's Largest Companies by Revenue</p>
+                <p>📅 2025 Official List • America's Largest 500 Companies by Revenue</p>
             </div>
         </div>
 
-        <!-- Stats Cards -->
         <div class="stats-grid" id="statsGrid"></div>
 
-        <!-- Filters -->
         <div class="glass-card filters">
             <input type="text" class="search-input" id="searchInput" placeholder="🔍 Search companies...">
             <select id="sectorFilter">
@@ -447,10 +419,9 @@
             </div>
         </div>
 
-        <!-- Charts View -->
         <div class="charts-grid view-charts">
             <div class="glass-card chart-card">
-                <h3>📊 Top Companies by Revenue</h3>
+                <h3>📊 Top 10 Companies by Revenue</h3>
                 <div class="chart-container">
                     <canvas id="revenueChart"></canvas>
                 </div>
@@ -462,20 +433,19 @@
                 </div>
             </div>
             <div class="glass-card chart-card">
-                <h3>🚀 Fastest Growing (Revenue YoY)</h3>
+                <h3>👥 Top 10 by Employee Count</h3>
                 <div class="chart-container">
-                    <canvas id="growthChart"></canvas>
+                    <canvas id="employeeChart"></canvas>
                 </div>
             </div>
             <div class="glass-card chart-card">
-                <h3>💰 Top Companies by Profit</h3>
+                <h3>📈 Companies per Sector</h3>
                 <div class="chart-container">
-                    <canvas id="profitChart"></canvas>
+                    <canvas id="sectorCountChart"></canvas>
                 </div>
             </div>
         </div>
 
-        <!-- Table View -->
         <div class="glass-card table-container view-table">
             <div class="table-scroll">
                 <table>
@@ -484,9 +454,7 @@
                             <th data-sort="rank" class="sorted" style="text-align: center;">Rank ↑</th>
                             <th data-sort="name" style="text-align: left;">Company</th>
                             <th data-sort="sector" style="text-align: left;">Sector</th>
-                            <th data-sort="revenue" style="text-align: right;">Revenue</th>
-                            <th data-sort="profits" style="text-align: right;">Profits</th>
-                            <th data-sort="marketValue" style="text-align: right;">Market Cap</th>
+                            <th data-sort="revenue" style="text-align: right;">Revenue ($M)</th>
                             <th data-sort="employees" style="text-align: right;">Employees</th>
                         </tr>
                     </thead>
@@ -501,166 +469,584 @@
     </div>
 
     <script>
-        // Fortune 500 Data
         const fortune500Data = [
-            { rank: 1, name: "Walmart", revenue: 680985, revenueChange: 5.1, profits: 19436, profitsChange: 25.3, assets: 260823, marketValue: 703799.2, employees: 2100000, sector: "Retailing" },
-            { rank: 2, name: "Amazon", revenue: 637959, revenueChange: 11, profits: 59248, profitsChange: 94.7, assets: 624894, marketValue: 2016324, employees: 1556000, sector: "Technology" },
-            { rank: 3, name: "UnitedHealth Group", revenue: 400278, revenueChange: 7.7, profits: 14405, profitsChange: -35.6, assets: 298278, marketValue: 479080.6, employees: 400000, sector: "Health Care" },
-            { rank: 4, name: "Apple", revenue: 391035, revenueChange: 2, profits: 93736, profitsChange: -3.4, assets: 364980, marketValue: 3336853.1, employees: 164000, sector: "Technology" },
-            { rank: 5, name: "CVS Health", revenue: 372809, revenueChange: 4.2, profits: 4614, profitsChange: -44.7, assets: 253215, marketValue: 85418.9, employees: 259500, sector: "Health Care" },
-            { rank: 6, name: "Berkshire Hathaway", revenue: 371433, revenueChange: 1.9, profits: 88995, profitsChange: -7.5, assets: 1153881, marketValue: 1148720.3, employees: 392400, sector: "Financials" },
-            { rank: 7, name: "Alphabet", revenue: 350018, revenueChange: 13.9, profits: 100118, profitsChange: 35.7, assets: 450256, marketValue: 1894485.5, employees: 183323, sector: "Technology" },
-            { rank: 8, name: "Exxon Mobil", revenue: 349585, revenueChange: 1.5, profits: 33680, profitsChange: -6.5, assets: 453475, marketValue: 516054.3, employees: 60900, sector: "Energy" },
-            { rank: 9, name: "McKesson", revenue: 308951, revenueChange: 11.7, profits: 3002, profitsChange: -15.7, assets: 67443, marketValue: 84343.4, employees: 48000, sector: "Health Care" },
-            { rank: 10, name: "Cencora", revenue: 293958.6, revenueChange: 12.1, profits: 1509.1, profitsChange: -13.5, assets: 67101.7, marketValue: 53869.5, employees: 44000, sector: "Health Care" },
-            { rank: 11, name: "JPMorgan Chase", revenue: 278906, revenueChange: 16.5, profits: 58471, profitsChange: 18, assets: 4002814, marketValue: 685884.8, employees: 317233, sector: "Financials" },
-            { rank: 12, name: "Costco Wholesale", revenue: 254453, revenueChange: 5, profits: 7367, profitsChange: 17.1, assets: 69831, marketValue: 419626.8, employees: 333000, sector: "Retailing" },
-            { rank: 13, name: "Cigna", revenue: 247121, revenueChange: 26.6, profits: 3434, profitsChange: -33.5, assets: 155881, marketValue: 89194.6, employees: 72398, sector: "Health Care" },
-            { rank: 14, name: "Microsoft", revenue: 245122, revenueChange: 15.7, profits: 88136, profitsChange: 21.8, assets: 512163, marketValue: 2790642.6, employees: 228000, sector: "Technology" },
-            { rank: 15, name: "Cardinal Health", revenue: 226827, revenueChange: 10.6, profits: 852, profitsChange: 226.4, assets: 45121, marketValue: 33280.8, employees: 48411, sector: "Health Care" },
-            { rank: 16, name: "Chevron", revenue: 202792, revenueChange: 0.9, profits: 17661, profitsChange: -17.4, assets: 256938, marketValue: 292710, employees: 45298, sector: "Energy" },
-            { rank: 17, name: "Bank of America", revenue: 192434, revenueChange: 11.9, profits: 27132, profitsChange: 2.3, assets: 3261519, marketValue: 317264.8, employees: 213193, sector: "Financials" },
-            { rank: 18, name: "General Motors", revenue: 187442, revenueChange: 9.1, profits: 6008, profitsChange: -40.7, assets: 279761, marketValue: 46794.9, employees: 162000, sector: "Motor Vehicles & Parts" },
-            { rank: 19, name: "Ford Motor", revenue: 184992, revenueChange: 5, profits: 5879, profitsChange: 35.2, assets: 285196, marketValue: 39884.8, employees: 171000, sector: "Motor Vehicles & Parts" },
-            { rank: 20, name: "Elevance Health", revenue: 177011, revenueChange: 3.3, profits: 5980, profitsChange: -0.1, assets: 116889, marketValue: 98469.3, employees: 103679, sector: "Health Care" },
-            { rank: 21, name: "Citigroup", revenue: 170757, revenueChange: 8.9, profits: 12682, profitsChange: 37.4, assets: 2352945, marketValue: 133614.5, employees: 227855, sector: "Financials" },
-            { rank: 22, name: "Meta Platforms", revenue: 164501, revenueChange: 21.9, profits: 62360, profitsChange: 59.5, assets: 276054, marketValue: 1460299.9, employees: 74067, sector: "Technology" },
-            { rank: 23, name: "Centene", revenue: 163071, revenueChange: 5.9, profits: 3305, profitsChange: 22.3, assets: 82445, marketValue: 30115.8, employees: 60500, sector: "Health Care" },
-            { rank: 24, name: "Home Depot", revenue: 159514, revenueChange: 4.5, profits: 14806, profitsChange: -2.2, assets: 96119, marketValue: 364302.8, employees: 470100, sector: "Retailing" },
-            { rank: 25, name: "Fannie Mae", revenue: 152670, revenueChange: 8.1, profits: 16978, profitsChange: -2.5, assets: 4349731, marketValue: 7319.1, employees: 8200, sector: "Financials" },
-            { rank: 26, name: "Walgreens Boots Alliance", revenue: 147658, revenueChange: 6.2, profits: -8636, profitsChange: null, assets: 81037, marketValue: 9659.1, employees: 252500, sector: "Health Care" },
-            { rank: 27, name: "Kroger", revenue: 147123, revenueChange: -1.9, profits: 2665, profitsChange: 23.2, assets: 52616, marketValue: 44540, employees: 409000, sector: "Retailing" },
-            { rank: 28, name: "Phillips 66", revenue: 145496, revenueChange: -2.9, profits: 2117, profitsChange: -69.8, assets: 72582, marketValue: 50342.6, employees: 13200, sector: "Energy" },
-            { rank: 29, name: "Marathon Petroleum", revenue: 140412, revenueChange: -6.6, profits: 3445, profitsChange: -64.4, assets: 78858, marketValue: 45387, employees: 18300, sector: "Energy" },
-            { rank: 30, name: "Verizon Communications", revenue: 134788, revenueChange: 0.6, profits: 17506, profitsChange: 50.7, assets: 384711, marketValue: 190952.2, employees: 99600, sector: "Telecommunications" },
-            { rank: 31, name: "Nvidia", revenue: 130497, revenueChange: 114.2, profits: 72880, profitsChange: 144.9, assets: 111601, marketValue: 2644472, employees: 36000, sector: "Technology" },
-            { rank: 32, name: "Goldman Sachs Group", revenue: 126853, revenueChange: 17, profits: 14276, profitsChange: 67.6, assets: 1675972, marketValue: 176092.4, employees: 46500, sector: "Financials" },
-            { rank: 33, name: "Wells Fargo", revenue: 125397, revenueChange: 8.7, profits: 19722, profitsChange: 3, assets: 1929845, marketValue: 234405.8, employees: 217502, sector: "Financials" },
-            { rank: 34, name: "Valero Energy", revenue: 123974, revenueChange: -10.8, profits: 2770, profitsChange: -68.6, assets: 60143, marketValue: 41530.8, employees: 9910, sector: "Energy" },
-            { rank: 35, name: "Comcast", revenue: 123731, revenueChange: 1.8, profits: 16192, profitsChange: 5.2, assets: 266211, marketValue: 139519.7, employees: 182000, sector: "Media" },
-            { rank: 36, name: "State Farm Insurance", revenue: 122951, revenueChange: 18, profits: 5287.3, profitsChange: null, assets: 367414, marketValue: null, employees: 67381, sector: "Financials" },
-            { rank: 37, name: "AT&T", revenue: 122336, revenueChange: -0.1, profits: 10948, profitsChange: -24, assets: 394795, marketValue: 202999, employees: 140990, sector: "Telecommunications" },
-            { rank: 38, name: "Freddie Mac", revenue: 122052, revenueChange: 13, profits: 11858, profitsChange: 12.5, assets: 3386692, marketValue: 3477.8, employees: 8090, sector: "Financials" },
-            { rank: 39, name: "Humana", revenue: 117761, revenueChange: 10.7, profits: 1207, profitsChange: -51.5, assets: 46479, marketValue: 31935.3, employees: 65680, sector: "Health Care" },
-            { rank: 40, name: "Morgan Stanley", revenue: 107285, revenueChange: 11.5, profits: 13390, profitsChange: 47.4, assets: 1215071, marketValue: 188171.9, employees: 80478, sector: "Financials" },
-            { rank: 41, name: "Target", revenue: 106566, revenueChange: -0.8, profits: 4091, profitsChange: -1.1, assets: 57769, marketValue: 47544, employees: 440000, sector: "Retailing" },
-            { rank: 43, name: "Tesla", revenue: 97690, revenueChange: 0.9, profits: 7091, profitsChange: -52.7, assets: 122070, marketValue: 833592.6, employees: 125665, sector: "Motor Vehicles & Parts" },
-            { rank: 44, name: "Dell Technologies", revenue: 95567, revenueChange: 8.1, profits: 4592, profitsChange: 35.5, assets: 79746, marketValue: 63608.2, employees: 108000, sector: "Technology" },
-            { rank: 45, name: "PepsiCo", revenue: 91854, revenueChange: 0.4, profits: 9578, profitsChange: 5.6, assets: 99467, marketValue: 205614.5, employees: 319000, sector: "Food, Beverages & Tobacco" },
-            { rank: 46, name: "Walt Disney", revenue: 91361, revenueChange: 2.8, profits: 4972, profitsChange: 111.2, assets: 196219, marketValue: 178428.8, employees: 205040, sector: "Media" },
-            { rank: 47, name: "UPS", revenue: 91070, revenueChange: 0.1, profits: 5782, profitsChange: -13.8, assets: 70070, marketValue: 93220, employees: 372180, sector: "Transportation" },
-            { rank: 48, name: "Johnson & Johnson", revenue: 88821, revenueChange: -6.7, profits: 14066, profitsChange: -60, assets: 180104, marketValue: 399649.1, employees: 138100, sector: "Health Care" },
-            { rank: 49, name: "FedEx", revenue: 87693, revenueChange: -2.7, profits: 4331, profitsChange: 9, assets: 87007, marketValue: 58409.4, employees: 422100, sector: "Transportation" },
-            { rank: 50, name: "Archer Daniels Midland", revenue: 85530, revenueChange: -8.9, profits: 1800, profitsChange: -48.3, assets: 53271, marketValue: 23052.3, employees: 43213, sector: "Food, Beverages & Tobacco" },
-            { rank: 51, name: "Procter & Gamble", revenue: 84039, revenueChange: 2.5, profits: 14879, profitsChange: 1.5, assets: 122370, marketValue: 399609.6, employees: 108000, sector: "Household Products" },
-            { rank: 52, name: "Lowe's", revenue: 83674, revenueChange: -3.1, profits: 6957, profitsChange: -10, assets: 43102, marketValue: 130540.4, employees: 215500, sector: "Retailing" },
-            { rank: 54, name: "RTX", revenue: 80738, revenueChange: 17.1, profits: 4774, profitsChange: 49.4, assets: 162861, marketValue: 176846, employees: 186000, sector: "Aerospace & Defense" },
-            { rank: 57, name: "Progressive", revenue: 75372, revenueChange: 21.4, profits: 8480, profitsChange: 117.3, assets: 105745, marketValue: 165910.7, employees: 66308, sector: "Financials" },
-            { rank: 59, name: "Lockheed Martin", revenue: 71043, revenueChange: 5.1, profits: 5336, profitsChange: -22.9, assets: 55617, marketValue: 104786.1, employees: 121000, sector: "Aerospace & Defense" },
-            { rank: 63, name: "Boeing", revenue: 66517, revenueChange: -14.5, profits: -11817, profitsChange: null, assets: 156363, marketValue: 128323.1, employees: 172000, sector: "Aerospace & Defense" },
-            { rank: 64, name: "Caterpillar", revenue: 64809, revenueChange: -3.4, profits: 10792, profitsChange: 4.4, assets: 87764, marketValue: 157622, employees: 112900, sector: "Industrials" },
-            { rank: 65, name: "Merck", revenue: 64168, revenueChange: 6.7, profits: 17117, profitsChange: 4589.6, assets: 117106, marketValue: 226737, employees: 74000, sector: "Health Care" },
-            { rank: 67, name: "Pfizer", revenue: 63627, revenueChange: 8.8, profits: 8031, profitsChange: 279, assets: 213396, marketValue: 143714.7, employees: 81000, sector: "Health Care" },
-            { rank: 68, name: "IBM", revenue: 62753, revenueChange: 1.4, profits: 6023, profitsChange: -19.7, assets: 137175, marketValue: 230573.5, employees: 284500, sector: "Technology" },
-            { rank: 86, name: "Intel", revenue: 53101, revenueChange: -2.1, profits: -18756, profitsChange: -1210.5, assets: 196485, marketValue: 99029, employees: 108900, sector: "Technology" },
-            { rank: 87, name: "Oracle", revenue: 52961, revenueChange: 6, profits: 10467, profitsChange: 23.1, assets: 140976, marketValue: 392060, employees: 159000, sector: "Technology" },
-            { rank: 88, name: "Broadcom", revenue: 52432, revenueChange: 46.4, profits: 5895, profitsChange: -58.1, assets: 165645, marketValue: 787244.2, employees: 37000, sector: "Technology" },
-            { rank: 90, name: "Nike", revenue: 51362, revenueChange: 0.3, profits: 5700, profitsChange: 12.4, assets: 38110, marketValue: 93895, employees: 79400, sector: "Apparel" },
-            { rank: 97, name: "Coca-Cola", revenue: 47061, revenueChange: 2.9, profits: 10631, profitsChange: -0.8, assets: 100549, marketValue: 308221.5, employees: 69700, sector: "Food, Beverages & Tobacco" },
-            { rank: 100, name: "Eli Lilly", revenue: 45042.7, revenueChange: 32, profits: 10590, profitsChange: 102.1, assets: 78714.9, marketValue: 782953.7, employees: 47000, sector: "Health Care" },
-            { rank: 101, name: "Uber Technologies", revenue: 43978, revenueChange: 18, profits: 9856, profitsChange: 422.3, assets: 51244, marketValue: 152369.1, employees: 31100, sector: "Technology" },
-            { rank: 116, name: "Netflix", revenue: 39001, revenueChange: 15.6, profits: 8711.6, profitsChange: 61.1, assets: 53630.4, marketValue: 398896.3, employees: 14000, sector: "Media" },
-            { rank: 127, name: "Visa", revenue: 35926, revenueChange: 10, profits: 19743, profitsChange: 14.3, assets: 94511, marketValue: 685904.9, employees: 31600, sector: "Financials" },
-            { rank: 152, name: "Mastercard", revenue: 28167, revenueChange: 12.2, profits: 12874, profitsChange: 15, assets: 48081, marketValue: 499725.7, employees: 35300, sector: "Financials" },
-            { rank: 165, name: "McDonald's", revenue: 25920, revenueChange: 1.7, profits: 8223, profitsChange: -2.9, assets: 55182, marketValue: 223176.2, employees: 150000, sector: "Hotels, Restaurants & Leisure" },
-            { rank: 170, name: "Micron Technology", revenue: 25111, revenueChange: 61.6, profits: 778, profitsChange: null, assets: 69416, marketValue: 97105.8, employees: 48000, sector: "Technology" },
-            { rank: 201, name: "Adobe", revenue: 21505, revenueChange: 10.8, profits: 5560, profitsChange: 2.4, assets: 30230, marketValue: 163460.5, employees: 30709, sector: "Technology" },
-            { rank: 258, name: "Intuit", revenue: 16285, revenueChange: 13.3, profits: 2963, profitsChange: 24.3, assets: 32132, marketValue: 171648.3, employees: 24200, sector: "Technology" },
-            { rank: 292, name: "Super Micro Computer", revenue: 14989.3, revenueChange: 110.4, profits: 1152.7, profitsChange: 80.1, assets: 9826.1, marketValue: 20320.8, employees: 5684, sector: "Technology" },
-            { rank: 305, name: "S&P Global", revenue: 14208, revenueChange: 13.7, profits: 3852, profitsChange: 46.7, assets: 60221, marketValue: 159462.4, employees: 42350, sector: "Financials" },
-            { rank: 372, name: "Chipotle Mexican Grill", revenue: 11313.9, revenueChange: 14.6, profits: 1534.1, profitsChange: 24.9, assets: 9204.4, marketValue: 68051.5, employees: 130504, sector: "Hotels, Restaurants & Leisure" },
-            { rank: 382, name: "Airbnb", revenue: 11102, revenueChange: 11.9, profits: 2648, profitsChange: -44.7, assets: 20959, marketValue: 75324.3, employees: 7300, sector: "Technology" },
-            { rank: 386, name: "ServiceNow", revenue: 10984, revenueChange: 22.4, profits: 1425, profitsChange: -17.7, assets: 20383, marketValue: 164959.7, employees: 26293, sector: "Technology" },
-            { rank: 394, name: "DoorDash", revenue: 10722, revenueChange: 24.2, profits: 123, profitsChange: null, assets: 12845, marketValue: 76781, employees: 23700, sector: "Technology" },
-            { rank: 401, name: "Lululemon athletica", revenue: 10588.1, revenueChange: 10.1, profits: 1814.6, profitsChange: 17.1, assets: 7603.3, marketValue: 35595.7, employees: 39000, sector: "Apparel" },
-            { rank: 455, name: "Workday", revenue: 8446, revenueChange: 16.4, profits: 526, profitsChange: -61.9, assets: 17977, marketValue: 62119, employees: 20482, sector: "Technology" },
-            { rank: 470, name: "Palo Alto Networks", revenue: 8027.5, revenueChange: 16.5, profits: 2577.6, profitsChange: 486.2, assets: 19990.9, marketValue: 112980.7, employees: 15289, sector: "Technology" },
-            { rank: 472, name: "Welltower", revenue: 7991, revenueChange: null, profits: 685, profitsChange: null, assets: null, marketValue: null, employees: null, sector: "Real Estate" },
-            { rank: 473, name: "Foot Locker", revenue: 7988, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 30223, sector: "Specialty Retailers: Apparel" },
-            { rank: 474, name: "Par Pacific", revenue: 7975, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 1787, sector: "Petroleum Refining" },
-            { rank: 475, name: "TransDigm", revenue: 7940, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 16600, sector: "Aerospace & Defense" },
-            { rank: 476, name: "Commercial Metals", revenue: 7926, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 13178, sector: "Metals" },
-            { rank: 477, name: "Post Holdings", revenue: 7923, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 11480, sector: "Food Consumer Products" },
-            { rank: 478, name: "Masco", revenue: 7828, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 18000, sector: "Home Equipment, Furnishings" },
-            { rank: 479, name: "Rush Enterprises", revenue: 7805, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 7882, sector: "Automotive Retailing, Services" },
-            { rank: 480, name: "KBR", revenue: 7742, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 38000, sector: "Information Technology Services" },
-            { rank: 481, name: "Sprouts Farmers Market", revenue: 7719, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 35000, sector: "Food & Drug Stores" },
-            { rank: 482, name: "Williams-Sonoma", revenue: 7712, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 19600, sector: "Specialty Retailers: Other" },
-            { rank: 483, name: "Zimmer Biomet Holdings", revenue: 7679, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 17000, sector: "Medical Products and Equipment" },
-            { rank: 484, name: "CACI International", revenue: 7660, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 24000, sector: "Information Technology Services" },
-            { rank: 485, name: "Microchip Technology", revenue: 7634, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 22300, sector: "Semiconductors and Other Electronic Components" },
-            { rank: 486, name: "Watsco", revenue: 7618, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 7258, sector: "Wholesalers: Diversified" },
-            { rank: 487, name: "Newell Brands", revenue: 7582, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 23700, sector: "Home Equipment, Furnishings" },
-            { rank: 488, name: "ARKO", revenue: 7571, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 11772, sector: "Specialty Retailers: Other" },
-            { rank: 489, name: "Sanmina", revenue: 7568, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 34500, sector: "Semiconductors and Other Electronic Components" },
-            { rank: 490, name: "Electronic Arts", revenue: 7562, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 13700, sector: "Entertainment" },
-            { rank: 491, name: "Yum Brands", revenue: 7549, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 31691, sector: "Food Services" },
-            { rank: 492, name: "Fastenal", revenue: 7546, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 20958, sector: "Wholesalers: Diversified" },
-            { rank: 493, name: "CMS Energy", revenue: 7515, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 8324, sector: "Utilities: Gas and Electric" },
-            { rank: 494, name: "Monster Beverage", revenue: 7493, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 6043, sector: "Beverages" },
-            { rank: 495, name: "Endeavor", revenue: 7483, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 10000, sector: "Entertainment" },
-            { rank: 496, name: "Science Applications International", revenue: 7479, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 24000, sector: "Information Technology Services" },
-            { rank: 497, name: "Core & Main", revenue: 7441, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 5700, sector: "Wholesalers: Diversified" },
-            { rank: 498, name: "Howmet Aerospace", revenue: 7430, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 23930, sector: "Aerospace & Defense" },
-            { rank: 498, name: "Ingredion", revenue: 7430, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 11200, sector: "Food Production" },
-            { rank: 500, name: "Vulcan Materials", revenue: 7418, revenueChange: null, profits: null, profitsChange: null, assets: null, marketValue: null, employees: 11971, sector: "Building Materials, Glass" },
+            { rank: 1, name: "Walmart", revenue: 680985, profits: null, employees: 2100000, sector: "General Merchandisers" },
+            { rank: 2, name: "Amazon", revenue: 637959, profits: null, employees: 1556000, sector: "Internet Services and Retailing" },
+            { rank: 3, name: "UnitedHealth", revenue: 400278, profits: null, employees: 400000, sector: "Health Care: Insurance and Managed Care" },
+            { rank: 4, name: "Apple", revenue: 391035, profits: null, employees: 164000, sector: "Computers, Office Equipment" },
+            { rank: 5, name: "CVS Health", revenue: 372809, profits: null, employees: 259500, sector: "Health Care: Pharmacy and Other Services" },
+            { rank: 6, name: "Berkshire Hathaway", revenue: 371433, profits: null, employees: 392400, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 7, name: "Alphabet", revenue: 350018, profits: null, employees: 183323, sector: "Internet Services and Retailing" },
+            { rank: 8, name: "Exxon Mobil", revenue: 349585, profits: null, employees: 60900, sector: "Petroleum Refining" },
+            { rank: 9, name: "McKesson", revenue: 308951, profits: null, employees: 48000, sector: "Wholesalers: Health Care" },
+            { rank: 10, name: "Cencora", revenue: 293959, profits: null, employees: 44000, sector: "Wholesalers: Health Care" },
+            { rank: 11, name: "JPMorgan Chase", revenue: 278906, profits: null, employees: 317233, sector: "Commercial Banks" },
+            { rank: 12, name: "Costco", revenue: 254453, profits: null, employees: 333000, sector: "General Merchandisers" },
+            { rank: 13, name: "Cigna", revenue: 247121, profits: null, employees: 72398, sector: "Health Care: Pharmacy and Other Services" },
+            { rank: 14, name: "Microsoft", revenue: 245122, profits: null, employees: 228000, sector: "Computer Software" },
+            { rank: 15, name: "Cardinal Health", revenue: 226827, profits: null, employees: 48411, sector: "Wholesalers: Health Care" },
+            { rank: 16, name: "Chevron", revenue: 202792, profits: null, employees: 45298, sector: "Petroleum Refining" },
+            { rank: 17, name: "Bank of America", revenue: 192434, profits: null, employees: 213193, sector: "Commercial Banks" },
+            { rank: 18, name: "General Motors", revenue: 187442, profits: null, employees: 162000, sector: "Motor Vehicles & Parts" },
+            { rank: 19, name: "Ford Motor", revenue: 184992, profits: null, employees: 171000, sector: "Motor Vehicles & Parts" },
+            { rank: 20, name: "Elevance Health", revenue: 177011, profits: null, employees: 103679, sector: "Health Care: Insurance and Managed Care" },
+            { rank: 21, name: "Citi", revenue: 170757, profits: null, employees: 227855, sector: "Commercial Banks" },
+            { rank: 22, name: "Meta", revenue: 164501, profits: null, employees: 74067, sector: "Internet Services and Retailing" },
+            { rank: 23, name: "Centene", revenue: 163071, profits: null, employees: 60500, sector: "Health Care: Insurance and Managed Care" },
+            { rank: 24, name: "Home Depot", revenue: 159514, profits: null, employees: 470100, sector: "Specialty Retailers: Other" },
+            { rank: 25, name: "Fannie Mae", revenue: 152670, profits: null, employees: 8200, sector: "Diversified Financials" },
+            { rank: 26, name: "Walgreens", revenue: 147658, profits: null, employees: 252500, sector: "Food & Drug Stores" },
+            { rank: 27, name: "Kroger", revenue: 147123, profits: null, employees: 409000, sector: "Food & Drug Stores" },
+            { rank: 28, name: "Phillips 66", revenue: 145496, profits: null, employees: 13200, sector: "Petroleum Refining" },
+            { rank: 29, name: "Marathon Petroleum", revenue: 140412, profits: null, employees: 18300, sector: "Petroleum Refining" },
+            { rank: 30, name: "Verizon", revenue: 134788, profits: null, employees: 99600, sector: "Telecommunications" },
+            { rank: 31, name: "Nvidia", revenue: 130497, profits: null, employees: 36000, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 32, name: "Goldman Sachs", revenue: 126853, profits: null, employees: 46500, sector: "Commercial Banks" },
+            { rank: 33, name: "Wells Fargo", revenue: 125397, profits: null, employees: 217502, sector: "Commercial Banks" },
+            { rank: 34, name: "Valero Energy", revenue: 123974, profits: null, employees: 9910, sector: "Petroleum Refining" },
+            { rank: 35, name: "Comcast", revenue: 123731, profits: null, employees: 182000, sector: "Telecommunications" },
+            { rank: 36, name: "State Farm", revenue: 122951, profits: null, employees: 67381, sector: "Insurance: Property and Casualty (Mutual)" },
+            { rank: 37, name: "AT&T", revenue: 122336, profits: null, employees: 140990, sector: "Telecommunications" },
+            { rank: 38, name: "Freddie Mac", revenue: 122052, profits: null, employees: 8090, sector: "Diversified Financials" },
+            { rank: 39, name: "Humana", revenue: 117761, profits: null, employees: 65680, sector: "Health Care: Insurance and Managed Care" },
+            { rank: 40, name: "Morgan Stanley", revenue: 107285, profits: null, employees: 80478, sector: "Commercial Banks" },
+            { rank: 41, name: "Target", revenue: 106566, profits: null, employees: 440000, sector: "General Merchandisers" },
+            { rank: 42, name: "StoneX", revenue: 99888, profits: null, employees: 4500, sector: "Diversified Financials" },
+            { rank: 43, name: "Tesla", revenue: 97690, profits: null, employees: 125665, sector: "Motor Vehicles & Parts" },
+            { rank: 44, name: "Dell Technologies", revenue: 95567, profits: null, employees: 108000, sector: "Computers, Office Equipment" },
+            { rank: 45, name: "PepsiCo", revenue: 91854, profits: null, employees: 319000, sector: "Food Consumer Products" },
+            { rank: 46, name: "Walt Disney", revenue: 91361, profits: null, employees: 205040, sector: "Entertainment" },
+            { rank: 47, name: "UPS", revenue: 91070, profits: null, employees: 372180, sector: "Mail, Package and Freight Delivery" },
+            { rank: 48, name: "Johnson & Johnson", revenue: 88821, profits: null, employees: 138100, sector: "Pharmaceuticals" },
+            { rank: 49, name: "FedEx", revenue: 87693, profits: null, employees: 422100, sector: "Mail, Package and Freight Delivery" },
+            { rank: 50, name: "Archer Daniels Midland", revenue: 85530, profits: null, employees: 43213, sector: "Food Production" },
+            { rank: 51, name: "Procter & Gamble", revenue: 84039, profits: null, employees: 108000, sector: "Household and Personal Products" },
+            { rank: 52, name: "Lowe\'s", revenue: 83674, profits: null, employees: 215500, sector: "Specialty Retailers: Other" },
+            { rank: 53, name: "Energy Transfer", revenue: 82671, profits: null, employees: 16248, sector: "Pipelines" },
+            { rank: 54, name: "RTX", revenue: 80738, profits: null, employees: 186000, sector: "Aerospace & Defense" },
+            { rank: 55, name: "Albertsons", revenue: 79238, profits: null, employees: 196650, sector: "Food & Drug Stores" },
+            { rank: 56, name: "Sysco", revenue: 78844, profits: null, employees: 76000, sector: "Wholesalers: Food and Grocery" },
+            { rank: 57, name: "Progressive", revenue: 75372, profits: null, employees: 66308, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 58, name: "American Express", revenue: 74201, profits: null, employees: 75100, sector: "Diversified Financials" },
+            { rank: 59, name: "Lockheed Martin", revenue: 71043, profits: null, employees: 121000, sector: "Aerospace & Defense" },
+            { rank: 60, name: "MetLife", revenue: 70986, profits: null, employees: 45000, sector: "Insurance: Life, Health (Stock)" },
+            { rank: 61, name: "HCA Healthcare", revenue: 70603, profits: null, employees: 271000, sector: "Health Care: Medical Facilities" },
+            { rank: 62, name: "Prudential Financial", revenue: 70405, profits: null, employees: 37936, sector: "Insurance: Life, Health (Stock)" },
+            { rank: 63, name: "Boeing", revenue: 66517, profits: null, employees: 172000, sector: "Aerospace & Defense" },
+            { rank: 64, name: "Caterpillar", revenue: 64809, profits: null, employees: 112900, sector: "Construction and Farm Machinery" },
+            { rank: 65, name: "Merck", revenue: 64168, profits: null, employees: 74000, sector: "Pharmaceuticals" },
+            { rank: 66, name: "Allstate", revenue: 64106, profits: null, employees: 55200, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 67, name: "Pfizer", revenue: 63627, profits: null, employees: 81000, sector: "Pharmaceuticals" },
+            { rank: 68, name: "IBM", revenue: 62753, profits: null, employees: 284500, sector: "Information Technology Services" },
+            { rank: 69, name: "New York Life Insurance", revenue: 62639, profits: null, employees: 15131, sector: "Insurance: Life, Health (Mutual)" },
+            { rank: 70, name: "Delta Airlines", revenue: 61643, profits: null, employees: 103000, sector: "Airlines" },
+            { rank: 71, name: "Publix Super Markets", revenue: 60177, profits: null, employees: 255000, sector: "Food & Drug Stores" },
+            { rank: 72, name: "Nationwide", revenue: 58646, profits: null, employees: 22453, sector: "Insurance: Property and Casualty (Mutual)" },
+            { rank: 73, name: "TD Synnex", revenue: 58452, profits: null, employees: 25750, sector: "Wholesalers: Electronics and Office Equipment" },
+            { rank: 74, name: "United Airlines", revenue: 57063, profits: null, employees: 107300, sector: "Airlines" },
+            { rank: 75, name: "ConocoPhillips", revenue: 56953, profits: null, employees: 11800, sector: "Mining, Crude-Oil Production" },
+            { rank: 76, name: "TJX", revenue: 56360, profits: null, employees: 364000, sector: "Specialty Retailers: Apparel" },
+            { rank: 77, name: "AbbVie", revenue: 56334, profits: null, employees: 55000, sector: "Pharmaceuticals" },
+            { rank: 78, name: "Enterprise Products Partners", revenue: 56219, profits: null, employees: 7800, sector: "Pipelines" },
+            { rank: 79, name: "Charter Communications", revenue: 55085, profits: null, employees: 94500, sector: "Telecommunications" },
+            { rank: 80, name: "Performance Food", revenue: 54681, profits: null, employees: 36815, sector: "Wholesalers: Food and Grocery" },
+            { rank: 81, name: "American Airlines", revenue: 54211, profits: null, employees: 133300, sector: "Airlines" },
+            { rank: 82, name: "Capital One", revenue: 53938, profits: null, employees: 52600, sector: "Commercial Banks" },
+            { rank: 83, name: "Cisco Systems", revenue: 53803, profits: null, employees: 90400, sector: "Network and Other Communications Equipment" },
+            { rank: 84, name: "HP", revenue: 53559, profits: null, employees: 58000, sector: "Computers, Office Equipment" },
+            { rank: 85, name: "Tyson Foods", revenue: 53309, profits: null, employees: 138000, sector: "Food Production" },
+            { rank: 86, name: "Intel", revenue: 53101, profits: null, employees: 108900, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 87, name: "Oracle", revenue: 52961, profits: null, employees: 159000, sector: "Computer Software" },
+            { rank: 88, name: "Broadcom", revenue: 52432, profits: null, employees: 37000, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 89, name: "Deere", revenue: 51716, profits: null, employees: 55524, sector: "Construction and Farm Machinery" },
+            { rank: 90, name: "Nike", revenue: 51362, profits: null, employees: 79400, sector: "Apparel" },
+            { rank: 91, name: "Liberty Mutual Insurance", revenue: 50429, profits: null, employees: 40000, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 92, name: "Plains GP", revenue: 50073, profits: null, employees: 4200, sector: "Pipelines" },
+            { rank: 93, name: "USAA", revenue: 48560, profits: null, employees: 38018, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 94, name: "Bristol-Myers Squibb", revenue: 48300, profits: null, employees: 34100, sector: "Pharmaceuticals" },
+            { rank: 95, name: "Ingram Micro", revenue: 47984, profits: null, employees: 26125, sector: "Wholesalers: Electronics and Office Equipment" },
+            { rank: 96, name: "General Dynamics", revenue: 47716, profits: null, employees: 117000, sector: "Aerospace & Defense" },
+            { rank: 97, name: "Coca-Cola", revenue: 47061, profits: null, employees: 69700, sector: "Beverages" },
+            { rank: 98, name: "TIAA", revenue: 46946, profits: null, employees: 15623, sector: "Insurance: Life, Health (Mutual)" },
+            { rank: 99, name: "Travelers", revenue: 46423, profits: null, employees: 34000, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 100, name: "Eli Lilly", revenue: 45043, profits: null, employees: 47000, sector: "Pharmaceuticals" },
+            { rank: 101, name: "Uber", revenue: 43978, profits: null, employees: 31100, sector: "Internet Services and Retailing" },
+            { rank: 102, name: "Mass Mutual", revenue: 43072, profits: null, employees: 11192, sector: "Insurance: Life, Health (Mutual)" },
+            { rank: 103, name: "Dow", revenue: 42964, profits: null, employees: 36000, sector: "Chemicals" },
+            { rank: 104, name: "Thermo Fisher Scientific", revenue: 42879, profits: null, employees: 125000, sector: "Scientific, Photographic and Control Equipment" },
+            { rank: 105, name: "U.S. Bancorp", revenue: 42712, profits: null, employees: 70263, sector: "Commercial Banks" },
+            { rank: 106, name: "World Kinect", revenue: 42168, profits: null, employees: 4745, sector: "Energy" },
+            { rank: 107, name: "Abbott Laboratories", revenue: 41950, profits: null, employees: 114000, sector: "Medical Products and Equipment" },
+            { rank: 108, name: "Best Buy", revenue: 41528, profits: null, employees: 85000, sector: "Specialty Retailers: Other" },
+            { rank: 109, name: "Northwestern Mutual", revenue: 41445, profits: null, employees: 8249, sector: "Insurance: Life, Health (Mutual)" },
+            { rank: 110, name: "Northrop Grumman", revenue: 41033, profits: null, employees: 97000, sector: "Aerospace & Defense" },
+            { rank: 111, name: "Molina Healthcare", revenue: 40650, profits: null, employees: 18000, sector: "Health Care: Insurance and Managed Care" },
+            { rank: 112, name: "Dollar General", revenue: 40612, profits: null, employees: 194200, sector: "Specialty Retailers: Other" },
+            { rank: 113, name: "Bank of New York", revenue: 39914, profits: null, employees: 51800, sector: "Commercial Banks" },
+            { rank: 114, name: "Warner Bros. Discovery", revenue: 39321, profits: null, employees: 35000, sector: "Entertainment" },
+            { rank: 115, name: "CHS", revenue: 39261, profits: null, employees: 10730, sector: "Food Production" },
+            { rank: 116, name: "Netflix", revenue: 39001, profits: null, employees: 14000, sector: "Entertainment" },
+            { rank: 117, name: "Qualcomm", revenue: 38962, profits: null, employees: 49000, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 118, name: "General Electric", revenue: 38702, profits: null, employees: 53000, sector: "Aerospace & Defense" },
+            { rank: 119, name: "Honeywell", revenue: 38498, profits: null, employees: 102000, sector: "Industrial Machinery" },
+            { rank: 120, name: "Salesforce", revenue: 37895, profits: null, employees: 76453, sector: "Computer Software" },
+            { rank: 121, name: "Philip Morris", revenue: 37878, profits: null, employees: 83100, sector: "Tobacco" },
+            { rank: 122, name: "US Foods", revenue: 37877, profits: null, employees: 30000, sector: "Wholesalers: Food and Grocery" },
+            { rank: 123, name: "D.R. Horton", revenue: 36801, profits: null, employees: 14766, sector: "Homebuilders" },
+            { rank: 124, name: "Lithia Motors", revenue: 36611, profits: null, employees: 30164, sector: "Automotive Retailing, Services" },
+            { rank: 125, name: "Mondelez", revenue: 36441, profits: null, employees: 90000, sector: "Food Consumer Products" },
+            { rank: 126, name: "Starbucks", revenue: 36176, profits: null, employees: 361000, sector: "Food Services" },
+            { rank: 127, name: "Visa", revenue: 35926, profits: null, employees: 31600, sector: "Financial Data Services" },
+            { rank: 128, name: "CBRE", revenue: 35767, profits: null, employees: 140000, sector: "Real Estate" },
+            { rank: 129, name: "Lennar", revenue: 35442, profits: null, employees: 13265, sector: "Homebuilders" },
+            { rank: 130, name: "GE Vernova", revenue: 34935, profits: null, employees: 76800, sector: "Energy" },
+            { rank: 131, name: "PNC", revenue: 34440, profits: null, employees: 54435, sector: "Commercial Banks" },
+            { rank: 132, name: "Cummins", revenue: 34102, profits: null, employees: 69600, sector: "Industrial Machinery" },
+            { rank: 133, name: "Paccar", revenue: 33664, profits: null, employees: 30100, sector: "Motor Vehicles & Parts" },
+            { rank: 134, name: "Amgen", revenue: 33424, profits: null, employees: 28000, sector: "Pharmaceuticals" },
+            { rank: 135, name: "PBF Energy", revenue: 33115, profits: null, employees: 3855, sector: "Petroleum Refining" },
+            { rank: 136, name: "GuideWell Mutual", revenue: 32955, profits: null, employees: 17936, sector: "Insurance: Life, Health (Stock)" },
+            { rank: 137, name: "PayPal", revenue: 31797, profits: null, employees: 24400, sector: "Financial Data Services" },
+            { rank: 138, name: "United Natural Foods", revenue: 30980, profits: null, employees: 28333, sector: "Wholesalers: Food and Grocery" },
+            { rank: 139, name: "Dollar Tree", revenue: 30846, profits: null, employees: 139572, sector: "Specialty Retailers: Other" },
+            { rank: 140, name: "Nucor", revenue: 30734, profits: null, employees: 32700, sector: "Metals" },
+            { rank: 141, name: "Penske Automotive", revenue: 30455, profits: null, employees: 28938, sector: "Automotive Retailing, Services" },
+            { rank: 142, name: "Coupang", revenue: 30268, profits: null, employees: 95000, sector: "Internet Services and Retailing" },
+            { rank: 143, name: "Hewlett Packard", revenue: 30127, profits: null, employees: 61000, sector: "Computers, Office Equipment" },
+            { rank: 144, name: "Duke Energy", revenue: 29938, profits: null, employees: 26413, sector: "Utilities: Gas and Electric" },
+            { rank: 145, name: "KKR", revenue: 29880, profits: null, employees: 4834, sector: "Securities" },
+            { rank: 146, name: "Ferguson", revenue: 29635, profits: null, employees: 35000, sector: "Wholesalers: Diversified" },
+            { rank: 147, name: "Paramount", revenue: 29213, profits: null, employees: 20350, sector: "Entertainment" },
+            { rank: 148, name: "Jabil", revenue: 28883, profits: null, employees: 138000, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 149, name: "Gilead Sciences", revenue: 28754, profits: null, employees: 17600, sector: "Pharmaceuticals" },
+            { rank: 150, name: "HF Sinclair", revenue: 28580, profits: null, employees: 5297, sector: "Petroleum Refining" },
+            { rank: 151, name: "CarMax", revenue: 28213, profits: null, employees: 29836, sector: "Automotive Retailing, Services" },
+            { rank: 152, name: "Mastercard", revenue: 28167, profits: null, employees: 35300, sector: "Financial Data Services" },
+            { rank: 153, name: "NRG Energy", revenue: 28130, profits: null, employees: 15637, sector: "Energy" },
+            { rank: 154, name: "Arrow Electronics", revenue: 27923, profits: null, employees: 21520, sector: "Wholesalers: Electronics and Office Equipment" },
+            { rank: 155, name: "Baker Hughes", revenue: 27829, profits: null, employees: 57000, sector: "Oil and Gas Equipment, Services" },
+            { rank: 156, name: "Southwest Airlines", revenue: 27483, profits: null, employees: 72450, sector: "Airlines" },
+            { rank: 157, name: "American International", revenue: 27251, profits: null, employees: 22200, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 158, name: "Applied Materials", revenue: 27176, profits: null, employees: 35700, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 159, name: "Occidental Petroleum", revenue: 26880, profits: null, employees: 13323, sector: "Mining, Crude-Oil Production" },
+            { rank: 160, name: "AutoNation", revenue: 26765, profits: null, employees: 25100, sector: "Automotive Retailing, Services" },
+            { rank: 161, name: "Southern", revenue: 26724, profits: null, employees: 28457, sector: "Utilities: Gas and Electric" },
+            { rank: 162, name: "Hartford Insurance", revenue: 26535, profits: null, employees: 19100, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 163, name: "Apollo Global Management", revenue: 26262, profits: null, employees: 5108, sector: "Securities" },
+            { rank: 164, name: "Charles Schwab", revenue: 25999, profits: null, employees: 32100, sector: "Securities" },
+            { rank: 165, name: "McDonald\'s", revenue: 25920, profits: null, employees: 150000, sector: "Food Services" },
+            { rank: 166, name: "Kraft Heinz", revenue: 25846, profits: null, employees: 36000, sector: "Food Consumer Products" },
+            { rank: 167, name: "Advanced Micro Devices", revenue: 25785, profits: null, employees: 28000, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 168, name: "Truist Financial", revenue: 25612, profits: null, employees: 37552, sector: "Commercial Banks" },
+            { rank: 169, name: "Freeport-McMoRan", revenue: 25455, profits: null, employees: 28500, sector: "Mining, Crude-Oil Production" },
+            { rank: 170, name: "Micron Technology", revenue: 25111, profits: null, employees: 48000, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 171, name: "Marriott International", revenue: 25100, profits: null, employees: 155000, sector: "Hotels, Casinos, Resorts" },
+            { rank: 172, name: "Carrier Global", revenue: 24809, profits: null, employees: 48000, sector: "Industrial Machinery" },
+            { rank: 173, name: "NextEra Energy", revenue: 24753, profits: null, employees: 16800, sector: "Utilities: Gas and Electric" },
+            { rank: 174, name: "3M", revenue: 24575, profits: null, employees: 61500, sector: "Chemicals" },
+            { rank: 175, name: "Marsh & McLennan", revenue: 24458, profits: null, employees: 90000, sector: "Diversified Financials" },
+            { rank: 176, name: "PG&E", revenue: 24419, profits: null, employees: 28410, sector: "Utilities: Gas and Electric" },
+            { rank: 177, name: "Union Pacific", revenue: 24250, profits: null, employees: 32439, sector: "Railroads" },
+            { rank: 178, name: "Synchrony Financial", revenue: 24166, profits: null, employees: 20000, sector: "Diversified Financials" },
+            { rank: 179, name: "Block", revenue: 24121, profits: null, employees: 11372, sector: "Financial Data Services" },
+            { rank: 180, name: "Danaher", revenue: 23875, profits: null, employees: 62000, sector: "Medical Products and Equipment" },
+            { rank: 181, name: "Avnet", revenue: 23757, profits: null, employees: 15462, sector: "Wholesalers: Electronics and Office Equipment" },
+            { rank: 182, name: "Booking Holdings", revenue: 23739, profits: null, employees: 24179, sector: "Internet Services and Retailing" },
+            { rank: 183, name: "EOG Resources", revenue: 23698, profits: null, employees: 3150, sector: "Mining, Crude-Oil Production" },
+            { rank: 184, name: "Quanta Services", revenue: 23673, profits: null, employees: 58400, sector: "Engineering & Construction" },
+            { rank: 185, name: "Discover Financial", revenue: 23634, profits: null, employees: 21000, sector: "Diversified Financials" },
+            { rank: 186, name: "Constellation Energy", revenue: 23568, profits: null, employees: 14240, sector: "Energy" },
+            { rank: 187, name: "Genuine Parts", revenue: 23487, profits: null, employees: 63000, sector: "Wholesalers: Diversified" },
+            { rank: 188, name: "Jones Lang LaSalle", revenue: 23433, profits: null, employees: 112100, sector: "Real Estate" },
+            { rank: 189, name: "Lear", revenue: 23306, profits: null, employees: 173700, sector: "Motor Vehicles & Parts" },
+            { rank: 190, name: "Live Nation Entertainment", revenue: 23156, profits: null, employees: 24200, sector: "Entertainment" },
+            { rank: 191, name: "Sherwin-Williams", revenue: 23099, profits: null, employees: 63890, sector: "Chemicals" },
+            { rank: 192, name: "Exelon", revenue: 23028, profits: null, employees: 20014, sector: "Utilities: Gas and Electric" },
+            { rank: 193, name: "Macy\'s", revenue: 23006, profits: null, employees: 94189, sector: "General Merchandisers" },
+            { rank: 194, name: "Halliburton", revenue: 22944, profits: null, employees: 48000, sector: "Oil and Gas Equipment, Services" },
+            { rank: 195, name: "Stryker", revenue: 22595, profits: null, employees: 53000, sector: "Medical Products and Equipment" },
+            { rank: 196, name: "Reinsurance of America", revenue: 22107, profits: null, employees: 4100, sector: "Insurance: Life, Health (Stock)" },
+            { rank: 197, name: "Waste Management", revenue: 22063, profits: null, employees: 61700, sector: "Waste Management" },
+            { rank: 198, name: "State Street", revenue: 22054, profits: null, employees: 52626, sector: "Commercial Banks" },
+            { rank: 199, name: "WESCO International", revenue: 21819, profits: null, employees: 20000, sector: "Wholesalers: Diversified" },
+            { rank: 200, name: "Oneok", revenue: 21698, profits: null, employees: 5177, sector: "Pipelines" },
+            { rank: 201, name: "Adobe", revenue: 21505, profits: null, employees: 30709, sector: "Computer Software" },
+            { rank: 202, name: "American Family Insurance", revenue: 21339, profits: null, employees: 11073, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 203, name: "L3Harris Technologies", revenue: 21325, profits: null, employees: 47000, sector: "Aerospace & Defense" },
+            { rank: 204, name: "Ross Stores", revenue: 21129, profits: null, employees: 107000, sector: "Specialty Retailers: Apparel" },
+            { rank: 205, name: "CDW", revenue: 20999, profits: null, employees: 15100, sector: "Information Technology Services" },
+            { rank: 206, name: "Tenet Healthcare", revenue: 20665, profits: null, employees: 86240, sector: "Health Care: Medical Facilities" },
+            { rank: 207, name: "BJ\'s Wholesale Club", revenue: 20502, profits: null, employees: 33000, sector: "General Merchandisers" },
+            { rank: 208, name: "Fiserv", revenue: 20456, profits: null, employees: 38000, sector: "Financial Data Services" },
+            { rank: 209, name: "Altria", revenue: 20444, profits: null, employees: 6200, sector: "Tobacco" },
+            { rank: 210, name: "BlackRock", revenue: 20407, profits: null, employees: 21100, sector: "Securities" },
+            { rank: 211, name: "Becton Dickinson", revenue: 20178, profits: null, employees: 74000, sector: "Medical Products and Equipment" },
+            { rank: 212, name: "Colgate-Palmolive", revenue: 20101, profits: null, employees: 34000, sector: "Household and Personal Products" },
+            { rank: 213, name: "Kimberly-Clark", revenue: 20058, profits: null, employees: 38000, sector: "Household and Personal Products" },
+            { rank: 214, name: "Group 1 Automotive", revenue: 19934, profits: null, employees: 20413, sector: "Automotive Retailing, Services" },
+            { rank: 215, name: "Parker-Hannifin", revenue: 19930, profits: null, employees: 61120, sector: "Industrial Machinery" },
+            { rank: 216, name: "General Mills", revenue: 19857, profits: null, employees: 34000, sector: "Food Consumer Products" },
+            { rank: 217, name: "Cognizant Technology", revenue: 19736, profits: null, employees: 336800, sector: "Information Technology Services" },
+            { rank: 218, name: "American Electric Power", revenue: 19721, profits: null, employees: 16330, sector: "Utilities: Gas and Electric" },
+            { rank: 219, name: "GE HealthCare Technologies", revenue: 19672, profits: null, employees: 53000, sector: "Medical Products and Equipment" },
+            { rank: 220, name: "Automatic Data Processing", revenue: 19203, profits: null, employees: 64000, sector: "Diversified Outsourcing Services" },
+            { rank: 221, name: "Cleveland-Cliffs", revenue: 19185, profits: null, employees: 30000, sector: "Metals" },
+            { rank: 222, name: "Aflac", revenue: 18927, profits: null, employees: 12694, sector: "Insurance: Life, Health (Stock)" },
+            { rank: 223, name: "Goodyear Tire & Rubber", revenue: 18878, profits: null, employees: 68000, sector: "Motor Vehicles & Parts" },
+            { rank: 224, name: "Corebridge Financial", revenue: 18781, profits: null, employees: 5200, sector: "Diversified Financials" },
+            { rank: 225, name: "Newmont", revenue: 18682, profits: null, employees: 22200, sector: "Mining, Crude-Oil Production" },
+            { rank: 226, name: "International Paper", revenue: 18619, profits: null, employees: 37000, sector: "Packaging, Containers" },
+            { rank: 227, name: "AutoZone", revenue: 18490, profits: null, employees: 100800, sector: "Specialty Retailers: Other" },
+            { rank: 228, name: "Lincoln National", revenue: 18442, profits: null, employees: 9783, sector: "Insurance: Life, Health (Stock)" },
+            { rank: 229, name: "Pulte", revenue: 17947, profits: null, employees: 6793, sector: "Homebuilders" },
+            { rank: 230, name: "Ameriprise Financial", revenue: 17926, profits: null, employees: 13600, sector: "Diversified Financials" },
+            { rank: 231, name: "Murphy USA", revenue: 17909, profits: null, employees: 11550, sector: "Specialty Retailers: Other" },
+            { rank: 232, name: "Manpower", revenue: 17854, profits: null, employees: 26700, sector: "Diversified Outsourcing Services" },
+            { rank: 233, name: "C.H. Robinson Worldwide", revenue: 17725, profits: null, employees: 13781, sector: "Transportation and Logistics" },
+            { rank: 234, name: "PPG Industries", revenue: 17723, profits: null, employees: 46000, sector: "Chemicals" },
+            { rank: 235, name: "Edison International", revenue: 17599, profits: null, employees: 14013, sector: "Utilities: Gas and Electric" },
+            { rank: 236, name: "Steel Dynamics", revenue: 17540, profits: null, employees: 13000, sector: "Metals" },
+            { rank: 237, name: "Loews", revenue: 17510, profits: null, employees: 13000, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 238, name: "Emerson Electric", revenue: 17492, profits: null, employees: 73000, sector: "Industrial Machinery" },
+            { rank: 239, name: "Aramark", revenue: 17401, profits: null, employees: 266680, sector: "Diversified Outsourcing Services" },
+            { rank: 240, name: "MGM Resorts International", revenue: 17241, profits: null, employees: 69000, sector: "Hotels, Casinos, Resorts" },
+            { rank: 241, name: "Vistra", revenue: 17224, profits: null, employees: 6850, sector: "Energy" },
+            { rank: 242, name: "Asbury Automotive", revenue: 17189, profits: null, employees: 15000, sector: "Automotive Retailing, Services" },
+            { rank: 243, name: "W.W. Grainger", revenue: 17168, profits: null, employees: 25000, sector: "Wholesalers: Diversified" },
+            { rank: 244, name: "Global Partners", revenue: 17164, profits: null, employees: 3833, sector: "Energy" },
+            { rank: 245, name: "Jacobs Solutions", revenue: 16974, profits: null, employees: 44050, sector: "Diversified Outsourcing Services" },
+            { rank: 246, name: "Corteva", revenue: 16908, profits: null, employees: 22000, sector: "Food Production" },
+            { rank: 247, name: "Peter Kiewit Sons\'", revenue: 16838, profits: null, employees: 31800, sector: "Engineering & Construction" },
+            { rank: 248, name: "Boston Scientific", revenue: 16747, profits: null, employees: 53000, sector: "Medical Products and Equipment" },
+            { rank: 249, name: "O\'Reilly Automotive", revenue: 16709, profits: null, employees: 85579, sector: "Specialty Retailers: Other" },
+            { rank: 250, name: "Leidos", revenue: 16662, profits: null, employees: 48000, sector: "Information Technology Services" },
+            { rank: 251, name: "Markel", revenue: 16621, profits: null, employees: 22000, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 252, name: "Whirlpool", revenue: 16607, profits: null, employees: 44000, sector: "Electronics, Electrical Equip." },
+            { rank: 253, name: "Guardian Life", revenue: 16471, profits: null, employees: 7472, sector: "Insurance: Life, Health (Mutual)" },
+            { rank: 254, name: "Builders FirstSource", revenue: 16401, profits: null, employees: 29000, sector: "Building Materials, Glass" },
+            { rank: 255, name: "Ally Financial", revenue: 16389, profits: null, employees: 10700, sector: "Diversified Financials" },
+            { rank: 256, name: "Targa Resources", revenue: 16382, profits: null, employees: 3370, sector: "Pipelines" },
+            { rank: 257, name: "Fluor", revenue: 16315, profits: null, employees: 26866, sector: "Engineering & Construction" },
+            { rank: 258, name: "Intuit", revenue: 16285, profits: null, employees: 24200, sector: "Computer Software" },
+            { rank: 259, name: "AECOM", revenue: 16284, profits: null, employees: 51000, sector: "Engineering & Construction" },
+            { rank: 260, name: "Edward Jones", revenue: 16257, profits: null, employees: 55000, sector: "Securities" },
+            { rank: 261, name: "Kohl\'s", revenue: 16221, profits: null, employees: 60000, sector: "General Merchandisers" },
+            { rank: 262, name: "Land O\'Lakes", revenue: 16207, profits: null, employees: 9000, sector: "Food Consumer Products" },
+            { rank: 263, name: "Principal Financial", revenue: 16128, profits: null, employees: 19700, sector: "Insurance: Life, Health (Stock)" },
+            { rank: 264, name: "Dominion Energy", revenue: 16070, profits: null, employees: 14700, sector: "Utilities: Gas and Electric" },
+            { rank: 265, name: "Kyndryl", revenue: 16052, profits: null, employees: 80000, sector: "Information Technology Services" },
+            { rank: 266, name: "Republic Services", revenue: 16032, profits: null, employees: 42000, sector: "Waste Management" },
+            { rank: 267, name: "Devon Energy", revenue: 15940, profits: null, employees: 2300, sector: "Mining, Crude-Oil Production" },
+            { rank: 268, name: "Illinois Tool Works", revenue: 15898, profits: null, employees: 44000, sector: "Industrial Machinery" },
+            { rank: 269, name: "Northern Trust", revenue: 15876, profits: null, employees: 23300, sector: "Commercial Banks" },
+            { rank: 270, name: "Auto-Owners Insurance", revenue: 15839, profits: null, employees: 7329, sector: "Insurance: Property and Casualty (Mutual)" },
+            { rank: 271, name: "Universal Health Services", revenue: 15828, profits: null, employees: 87500, sector: "Health Care: Medical Facilities" },
+            { rank: 272, name: "Pacific Life", revenue: 15827, profits: null, employees: 4334, sector: "Insurance: Life, Health (Stock)" },
+            { rank: 273, name: "EchoStar", revenue: 15826, profits: null, employees: 13700, sector: "Telecommunications" },
+            { rank: 274, name: "Ecolab", revenue: 15741, profits: null, employees: 48000, sector: "Chemicals" },
+            { rank: 275, name: "Cheniere Energy", revenue: 15703, profits: null, employees: 1714, sector: "Pipelines" },
+            { rank: 276, name: "Omnicom", revenue: 15689, profits: null, employees: 74900, sector: "Advertising, Marketing" },
+            { rank: 277, name: "Texas Instruments", revenue: 15641, profits: null, employees: 34000, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 278, name: "United States Steel", revenue: 15640, profits: null, employees: 22053, sector: "Metals" },
+            { rank: 279, name: "Estee Lauder", revenue: 15608, profits: null, employees: 53010, sector: "Household and Personal Products" },
+            { rank: 280, name: "Farmers Insurance Exchange", revenue: 15456, profits: null, employees: 9909, sector: "Insurance: Property and Casualty (Mutual)" },
+            { rank: 281, name: "Kenvue", revenue: 15455, profits: null, employees: 22000, sector: "Household and Personal Products" },
+            { rank: 282, name: "IQVIA", revenue: 15405, profits: null, employees: 88000, sector: "Health Care: Pharmacy and Other Services" },
+            { rank: 283, name: "Stanley Black & Decker", revenue: 15366, profits: null, employees: 48500, sector: "Industrial Machinery" },
+            { rank: 284, name: "Keurig Dr Pepper", revenue: 15351, profits: null, employees: 29400, sector: "Beverages" },
+            { rank: 285, name: "United Rentals", revenue: 15345, profits: null, employees: 27900, sector: "Specialty Retailers: Other" },
+            { rank: 286, name: "Consolidated Edison", revenue: 15256, profits: null, employees: 15097, sector: "Utilities: Gas and Electric" },
+            { rank: 287, name: "Amphenol", revenue: 15223, profits: null, employees: 125000, sector: "Network and Other Communications Equipment" },
+            { rank: 288, name: "Baxter International", revenue: 15149, profits: null, employees: 38000, sector: "Medical Products and Equipment" },
+            { rank: 289, name: "Kinder Morgan", revenue: 15100, profits: null, employees: 10933, sector: "Pipelines" },
+            { rank: 290, name: "Gap", revenue: 15086, profits: null, employees: 82000, sector: "Specialty Retailers: Apparel" },
+            { rank: 291, name: "Nordstrom", revenue: 15016, profits: null, employees: 41000, sector: "General Merchandisers" },
+            { rank: 292, name: "Super Micro Computer", revenue: 14989, profits: null, employees: 5684, sector: "Computers, Office Equipment" },
+            { rank: 293, name: "First Citizens BancShares", revenue: 14968, profits: null, employees: 17333, sector: "Commercial Banks" },
+            { rank: 294, name: "Raymond James Financial", revenue: 14923, profits: null, employees: 19000, sector: "Securities" },
+            { rank: 295, name: "Lam Research", revenue: 14905, profits: null, employees: 17450, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 296, name: "Tractor Supply", revenue: 14883, profits: null, employees: 39000, sector: "Specialty Retailers: Other" },
+            { rank: 297, name: "Casey\'s General Stores", revenue: 14863, profits: null, employees: 33147, sector: "Specialty Retailers: Other" },
+            { rank: 298, name: "Viatris", revenue: 14739, profits: null, employees: 32000, sector: "Pharmaceuticals" },
+            { rank: 299, name: "Mutual of Omaha Insurance", revenue: 14622, profits: null, employees: 6532, sector: "Insurance: Life, Health (Mutual)" },
+            { rank: 300, name: "EMCOR", revenue: 14566, profits: null, employees: 40400, sector: "Engineering & Construction" },
+            { rank: 301, name: "CSX", revenue: 14540, profits: null, employees: 23536, sector: "Railroads" },
+            { rank: 302, name: "LKQ", revenue: 14355, profits: null, employees: 47000, sector: "Wholesalers: Diversified" },
+            { rank: 303, name: "Otis Worldwide", revenue: 14261, profits: null, employees: 72000, sector: "Industrial Machinery" },
+            { rank: 304, name: "Sonic Automotive", revenue: 14224, profits: null, employees: 10800, sector: "Automotive Retailing, Services" },
+            { rank: 305, name: "S&P Global", revenue: 14208, profits: null, employees: 42350, sector: "Financial Data Services" },
+            { rank: 306, name: "Regeneron Pharmaceuticals", revenue: 14202, profits: null, employees: 15106, sector: "Pharmaceuticals" },
+            { rank: 307, name: "BorgWarner", revenue: 14086, profits: null, employees: 38300, sector: "Motor Vehicles & Parts" },
+            { rank: 308, name: "Fox", revenue: 13980, profits: null, employees: 10200, sector: "Entertainment" },
+            { rank: 309, name: "Reliance", revenue: 13835, profits: null, employees: 16050, sector: "Metals" },
+            { rank: 310, name: "Western & Southern Financial", revenue: 13769, profits: null, employees: 2744, sector: "Insurance: Life, Health (Mutual)" },
+            { rank: 311, name: "Textron", revenue: 13702, profits: null, employees: 34000, sector: "Aerospace & Defense" },
+            { rank: 312, name: "Expedia", revenue: 13691, profits: null, employees: 16500, sector: "Internet Services and Retailing" },
+            { rank: 313, name: "Fidelity National Financial", revenue: 13681, profits: null, employees: 23533, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 314, name: "Carvana", revenue: 13673, profits: null, employees: 17400, sector: "Automotive Retailing, Services" },
+            { rank: 315, name: "DXC Technology", revenue: 13667, profits: null, employees: 130000, sector: "Information Technology Services" },
+            { rank: 316, name: "W.R. Berkley", revenue: 13639, profits: null, employees: 8606, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 317, name: "M&T Bank", revenue: 13453, profits: null, employees: 22101, sector: "Commercial Banks" },
+            { rank: 318, name: "Dick\'s Sporting Goods", revenue: 13443, profits: null, employees: 37350, sector: "Specialty Retailers: Other" },
+            { rank: 319, name: "Xcel Energy", revenue: 13441, profits: null, employees: 11380, sector: "Utilities: Gas and Electric" },
+            { rank: 320, name: "Fifth Third Bancorp", revenue: 13275, profits: null, employees: 18616, sector: "Commercial Banks" },
+            { rank: 321, name: "Blackstone", revenue: 13230, profits: null, employees: 4895, sector: "Diversified Financials" },
+            { rank: 322, name: "Sempra", revenue: 13185, profits: null, employees: 16773, sector: "Utilities: Gas and Electric" },
+            { rank: 323, name: "Erie Insurance", revenue: 13177, profits: null, employees: 6747, sector: "Insurance: Property and Casualty (Mutual)" },
+            { rank: 324, name: "Corning", revenue: 13118, profits: null, employees: 56300, sector: "Electronics, Electrical Equip." },
+            { rank: 325, name: "Lumen Technologies", revenue: 13108, profits: null, employees: 25000, sector: "Telecommunications" },
+            { rank: 326, name: "FirstEnergy", revenue: 13043, profits: null, employees: 12294, sector: "Utilities: Gas and Electric" },
+            { rank: 327, name: "Hess", revenue: 13018, profits: null, employees: 1797, sector: "Mining, Crude-Oil Production" },
+            { rank: 328, name: "Labcorp", revenue: 13009, profits: null, employees: 65450, sector: "Health Care: Pharmacy and Other Services" },
+            { rank: 329, name: "Western Digital", revenue: 13003, profits: null, employees: 51000, sector: "Computers, Office Equipment" },
+            { rank: 330, name: "Unum", revenue: 12887, profits: null, employees: 10948, sector: "Insurance: Life, Health (Stock)" },
+            { rank: 331, name: "DaVita", revenue: 12816, profits: null, employees: 76000, sector: "Health Care: Medical Facilities" },
+            { rank: 332, name: "Kellanova", revenue: 12749, profits: null, employees: 24000, sector: "Food Consumer Products" },
+            { rank: 333, name: "Henry Schein", revenue: 12673, profits: null, employees: 25000, sector: "Wholesalers: Health Care" },
+            { rank: 334, name: "Ryder System", revenue: 12636, profits: null, employees: 50700, sector: "Transportation and Logistics" },
+            { rank: 335, name: "Community Health Systems", revenue: 12634, profits: null, employees: 52500, sector: "Health Care: Medical Facilities" },
+            { rank: 336, name: "Delek US", revenue: 12464, profits: null, employees: 1987, sector: "Petroleum Refining" },
+            { rank: 337, name: "DTE Energy", revenue: 12457, profits: null, employees: 9500, sector: "Utilities: Gas and Electric" },
+            { rank: 338, name: "Equitable", revenue: 12437, profits: null, employees: 10300, sector: "Insurance: Life, Health (Stock)" },
+            { rank: 339, name: "DuPont", revenue: 12386, profits: null, employees: 24000, sector: "Chemicals" },
+            { rank: 340, name: "LPL Financial", revenue: 12385, profits: null, employees: 9000, sector: "Securities" },
+            { rank: 341, name: "Citizens Financial", revenue: 12362, profits: null, employees: 17287, sector: "Commercial Banks" },
+            { rank: 342, name: "MasTec", revenue: 12304, profits: null, employees: 32000, sector: "Engineering & Construction" },
+            { rank: 343, name: "AES", revenue: 12278, profits: null, employees: 9100, sector: "Utilities: Gas and Electric" },
+            { rank: 344, name: "Berry Global", revenue: 12258, profits: null, employees: 42000, sector: "Packaging, Containers" },
+            { rank: 345, name: "Westlake", revenue: 12142, profits: null, employees: 15540, sector: "Chemicals" },
+            { rank: 346, name: "Norfolk Southern", revenue: 12123, profits: null, employees: 19600, sector: "Railroads" },
+            { rank: 347, name: "Air Products & Chemicals", revenue: 12101, profits: null, employees: 22425, sector: "Chemicals" },
+            { rank: 348, name: "J.B. Hunt Transport Services", revenue: 12087, profits: null, employees: 33646, sector: "Trucking, Truck Leasing" },
+            { rank: 349, name: "Ball", revenue: 12056, profits: null, employees: 16000, sector: "Packaging, Containers" },
+            { rank: 350, name: "Conagra Brands", revenue: 12051, profits: null, employees: 18500, sector: "Food Consumer Products" },
+            { rank: 351, name: "Huntington Bancshares", revenue: 11961, profits: null, employees: 19932, sector: "Commercial Banks" },
+            { rank: 352, name: "Hormel Foods", revenue: 11921, profits: null, employees: 20000, sector: "Food Consumer Products" },
+            { rank: 353, name: "Eversource Energy", revenue: 11901, profits: null, employees: 10680, sector: "Utilities: Gas and Electric" },
+            { rank: 354, name: "Alcoa", revenue: 11895, profits: null, employees: 13900, sector: "Metals" },
+            { rank: 355, name: "Entergy", revenue: 11880, profits: null, employees: 12267, sector: "Utilities: Gas and Electric" },
+            { rank: 356, name: "Assurant", revenue: 11878, profits: null, employees: 14200, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 357, name: "Chewy", revenue: 11861, profits: null, employees: 18000, sector: "Internet Services and Retailing" },
+            { rank: 358, name: "Wayfair", revenue: 11851, profits: null, employees: 12100, sector: "Internet Services and Retailing" },
+            { rank: 359, name: "Crown Holdings", revenue: 11801, profits: null, employees: 23000, sector: "Packaging, Containers" },
+            { rank: 360, name: "Avis Budget", revenue: 11789, profits: null, employees: 20500, sector: "Automotive Retailing, Services" },
+            { rank: 361, name: "Intercontinental Exchange", revenue: 11761, profits: null, employees: 12920, sector: "Securities" },
+            { rank: 362, name: "Alaska Air", revenue: 11735, profits: null, employees: 32074, sector: "Airlines" },
+            { rank: 363, name: "GXO Logistics", revenue: 11709, profits: null, employees: 128500, sector: "Transportation and Logistics" },
+            { rank: 364, name: "AGCO", revenue: 11662, profits: null, employees: 24000, sector: "Construction and Farm Machinery" },
+            { rank: 365, name: "Graybar Electric", revenue: 11646, profits: null, employees: 10000, sector: "Wholesalers: Diversified" },
+            { rank: 366, name: "Molson Coors Beverage", revenue: 11627, profits: null, employees: 16800, sector: "Beverages" },
+            { rank: 367, name: "Arthur J. Gallagher", revenue: 11555, profits: null, employees: 55977, sector: "Diversified Financials" },
+            { rank: 368, name: "Huntington Ingalls Industries", revenue: 11535, profits: null, employees: 44000, sector: "Aerospace & Defense" },
+            { rank: 369, name: "International Flavors & Fragrances", revenue: 11484, profits: null, employees: 22400, sector: "Chemicals" },
+            { rank: 370, name: "Darden Restaurants", revenue: 11390, profits: null, employees: 191105, sector: "Food Services" },
+            { rank: 371, name: "Cincinnati Financial", revenue: 11338, profits: null, employees: 5624, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 372, name: "Chipotle Mexican Grill", revenue: 11314, profits: null, employees: 130504, sector: "Food Services" },
+            { rank: 373, name: "Yum China", revenue: 11303, profits: null, employees: 245500, sector: "Food Services" },
+            { rank: 374, name: "Las Vegas Sands", revenue: 11298, profits: null, employees: 40100, sector: "Hotels, Casinos, Resorts" },
+            { rank: 375, name: "Ulta Beauty", revenue: 11296, profits: null, employees: 39000, sector: "Specialty Retailers: Other" },
+            { rank: 376, name: "Caesars Entertainment", revenue: 11270, profits: null, employees: 50000, sector: "Hotels, Casinos, Resorts" },
+            { rank: 377, name: "BrightSpring Health Services", revenue: 11267, profits: null, employees: 37000, sector: "Health Care: Pharmacy and Other Services" },
+            { rank: 378, name: "Andersons", revenue: 11258, profits: null, employees: 2262, sector: "Food Production" },
+            { rank: 379, name: "Hershey", revenue: 11202, profits: null, employees: 19285, sector: "Food Consumer Products" },
+            { rank: 380, name: "Hilton", revenue: 11174, profits: null, employees: 181000, sector: "Hotels, Casinos, Resorts" },
+            { rank: 381, name: "Mosaic", revenue: 11123, profits: null, employees: 13765, sector: "Chemicals" },
+            { rank: 382, name: "Airbnb", revenue: 11102, profits: null, employees: 7300, sector: "Internet Services and Retailing" },
+            { rank: 383, name: "Diamondback Energy", revenue: 11066, profits: null, employees: 1983, sector: "Mining, Crude-Oil Production" },
+            { rank: 384, name: "American Tower", revenue: 11038, profits: null, employees: 4691, sector: "Real Estate" },
+            { rank: 385, name: "Vertex Pharmaceuticals", revenue: 11020, profits: null, employees: 6100, sector: "Pharmaceuticals" },
+            { rank: 386, name: "ServiceNow", revenue: 10984, profits: null, employees: 26293, sector: "Computer Software" },
+            { rank: 387, name: "Owens Corning", revenue: 10975, profits: null, employees: 25000, sector: "Building Materials, Glass" },
+            { rank: 388, name: "Thrivent Financial for Lutherans", revenue: 10918, profits: null, employees: 3983, sector: "Insurance: Life, Health (Mutual)" },
+            { rank: 389, name: "Advance Auto Parts", revenue: 10891, profits: null, employees: 48000, sector: "Specialty Retailers: Other" },
+            { rank: 390, name: "Toll Brothers", revenue: 10847, profits: null, employees: 4900, sector: "Homebuilders" },
+            { rank: 391, name: "Mohawk Industries", revenue: 10837, profits: null, employees: 41900, sector: "Home Equipment, Furnishings" },
+            { rank: 392, name: "Motorola Solutions", revenue: 10817, profits: null, employees: 21000, sector: "Network and Other Communications Equipment" },
+            { rank: 393, name: "Oshkosh", revenue: 10730, profits: null, employees: 18500, sector: "Construction and Farm Machinery" },
+            { rank: 394, name: "DoorDash", revenue: 10722, profits: null, employees: 23700, sector: "Internet Services and Retailing" },
+            { rank: 395, name: "Owens & Minor", revenue: 10701, profits: null, employees: 23200, sector: "Wholesalers: Health Care" },
+            { rank: 396, name: "NVR", revenue: 10693, profits: null, employees: 7000, sector: "Homebuilders" },
+            { rank: 397, name: "Interpublic", revenue: 10692, profits: null, employees: 53300, sector: "Advertising, Marketing" },
+            { rank: 398, name: "Booz Allen Hamilton", revenue: 10662, profits: null, employees: 34200, sector: "Information Technology Services" },
+            { rank: 399, name: "Burlington Stores", revenue: 10635, profits: null, employees: 47295, sector: "Specialty Retailers: Apparel" },
+            { rank: 400, name: "Expeditors International of Washington", revenue: 10601, profits: null, employees: 18917, sector: "Transportation and Logistics" },
+            { rank: 401, name: "Lululemon athletica", revenue: 10588, profits: null, employees: 39000, sector: "Specialty Retailers: Apparel" },
+            { rank: 402, name: "Fidelity National Information", revenue: 10540, profits: null, employees: 50000, sector: "Financial Data Services" },
+            { rank: 403, name: "Jefferies Financial", revenue: 10515, profits: null, employees: 7822, sector: "Diversified Financials" },
+            { rank: 404, name: "Williams", revenue: 10503, profits: null, employees: 5829, sector: "Pipelines" },
+            { rank: 405, name: "VF", revenue: 10455, profits: null, employees: 24000, sector: "Apparel" },
+            { rank: 406, name: "FM", revenue: 10414, profits: null, employees: 5845, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 407, name: "Autoliv", revenue: 10390, profits: null, employees: 62266, sector: "Motor Vehicles & Parts" },
+            { rank: 408, name: "Westinghouse Air Brake Technologies", revenue: 10387, profits: null, employees: 29500, sector: "Industrial Machinery" },
+            { rank: 409, name: "Public Service Enterprise", revenue: 10290, profits: null, employees: 13047, sector: "Utilities: Gas and Electric" },
+            { rank: 410, name: "Dana", revenue: 10284, profits: null, employees: 39600, sector: "Motor Vehicles & Parts" },
+            { rank: 411, name: "Ebay", revenue: 10283, profits: null, employees: 11500, sector: "Internet Services and Retailing" },
+            { rank: 412, name: "Celanese", revenue: 10280, profits: null, employees: 12163, sector: "Chemicals" },
+            { rank: 413, name: "Global Payments", revenue: 10106, profits: null, employees: 27000, sector: "Financial Data Services" },
+            { rank: 414, name: "News Corp.", revenue: 10085, profits: null, employees: 23900, sector: "Publishing, Printing" },
+            { rank: 415, name: "THOR Industries", revenue: 10043, profits: null, employees: 22300, sector: "Motor Vehicles & Parts" },
+            { rank: 416, name: "QVC", revenue: 10037, profits: null, employees: 18984, sector: "Internet Services and Retailing" },
+            { rank: 417, name: "Icahn Enterprises", revenue: 10020, profits: null, employees: 15037, sector: "Diversified Financials" },
+            { rank: 418, name: "Constellation Brands", revenue: 9962, profits: null, employees: 9300, sector: "Beverages" },
+            { rank: 419, name: "Quest Diagnostics", revenue: 9872, profits: null, employees: 50500, sector: "Health Care: Pharmacy and Other Services" },
+            { rank: 420, name: "KLA", revenue: 9812, profits: null, employees: 15115, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 421, name: "QXO Building Products", revenue: 9763, profits: null, employees: 8068, sector: "Wholesalers: Diversified" },
+            { rank: 422, name: "APA", revenue: 9737, profits: null, employees: 2305, sector: "Mining, Crude-Oil Production" },
+            { rank: 423, name: "A-Mark Precious Metals", revenue: 9699, profits: null, employees: 486, sector: "Wholesalers: Diversified" },
+            { rank: 424, name: "Biogen", revenue: 9676, profits: null, employees: 7605, sector: "Pharmaceuticals" },
+            { rank: 425, name: "Campbell\'s", revenue: 9636, profits: null, employees: 14400, sector: "Food Consumer Products" },
+            { rank: 426, name: "Concentrix", revenue: 9619, profits: null, employees: 450000, sector: "Information Technology Services" },
+            { rank: 427, name: "Cintas", revenue: 9597, profits: null, employees: 46500, sector: "Diversified Outsourcing Services" },
+            { rank: 428, name: "SpartanNash", revenue: 9549, profits: null, employees: 15000, sector: "Wholesalers: Food and Grocery" },
+            { rank: 429, name: "Ace Hardware", revenue: 9491, profits: null, employees: 12500, sector: "Wholesalers: Diversified" },
+            { rank: 430, name: "Analog Devices", revenue: 9427, profits: null, employees: 24000, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 431, name: "Eastman Chemical", revenue: 9382, profits: null, employees: 14000, sector: "Chemicals" },
+            { rank: 432, name: "Interactive Brokers", revenue: 9376, profits: null, employees: 2998, sector: "Securities" },
+            { rank: 433, name: "Regions Financial", revenue: 9373, profits: null, employees: 19644, sector: "Commercial Banks" },
+            { rank: 434, name: "JetBlue Airways", revenue: 9279, profits: null, employees: 19822, sector: "Airlines" },
+            { rank: 435, name: "Zoetis", revenue: 9256, profits: null, employees: 13800, sector: "Pharmaceuticals" },
+            { rank: 436, name: "KeyCorp", revenue: 9236, profits: null, employees: 16753, sector: "Commercial Banks" },
+            { rank: 437, name: "Oscar Health", revenue: 9178, profits: null, employees: 2400, sector: "Health Care: Insurance and Managed Care" },
+            { rank: 438, name: "Ovintiv", revenue: 9152, profits: null, employees: 1623, sector: "Mining, Crude-Oil Production" },
+            { rank: 439, name: "Seaboard", revenue: 9100, profits: null, employees: 14000, sector: "Food Production" },
+            { rank: 440, name: "Hertz", revenue: 9049, profits: null, employees: 26000, sector: "Automotive Retailing, Services" },
+            { rank: 441, name: "Skechers U.S.A.", revenue: 8969, profits: null, employees: 15100, sector: "Apparel" },
+            { rank: 442, name: "Altice USA", revenue: 8954, profits: null, employees: 10900, sector: "Telecommunications" },
+            { rank: 443, name: "NOV", revenue: 8870, profits: null, employees: 34010, sector: "Oil and Gas Equipment, Services" },
+            { rank: 444, name: "Graphic Packaging", revenue: 8807, profits: null, employees: 23000, sector: "Packaging, Containers" },
+            { rank: 445, name: "Avery Dennison", revenue: 8756, profits: null, employees: 35000, sector: "Packaging, Containers" },
+            { rank: 446, name: "Equinix", revenue: 8748, profits: null, employees: 13606, sector: "Real Estate" },
+            { rank: 447, name: "Insight Enterprises", revenue: 8702, profits: null, employees: 14324, sector: "Information Technology Services" },
+            { rank: 448, name: "Sirius XM", revenue: 8699, profits: null, employees: 5515, sector: "Entertainment" },
+            { rank: 449, name: "PVH", revenue: 8653, profits: null, employees: 22000, sector: "Apparel" },
+            { rank: 450, name: "CenterPoint Energy", revenue: 8643, profits: null, employees: 8872, sector: "Utilities: Gas and Electric" },
+            { rank: 451, name: "WEC Energy", revenue: 8600, profits: null, employees: 7017, sector: "Utilities: Gas and Electric" },
+            { rank: 452, name: "Xylem", revenue: 8562, profits: null, employees: 23000, sector: "Industrial Machinery" },
+            { rank: 453, name: "Franklin Resources", revenue: 8478, profits: null, employees: 10200, sector: "Securities" },
+            { rank: 454, name: "PPL", revenue: 8462, profits: null, employees: 6653, sector: "Utilities: Gas and Electric" },
+            { rank: 455, name: "Workday", revenue: 8446, profits: null, employees: 20482, sector: "Computer Software" },
+            { rank: 456, name: "Dover", revenue: 8424, profits: null, employees: 24000, sector: "Industrial Machinery" },
+            { rank: 457, name: "Packaging Corp. of America", revenue: 8383, profits: null, employees: 15400, sector: "Packaging, Containers" },
+            { rank: 458, name: "ABM Industries", revenue: 8359, profits: null, employees: 117000, sector: "Diversified Outsourcing Services" },
+            { rank: 459, name: "Intuitive Surgical", revenue: 8352, profits: null, employees: 15638, sector: "Medical Products and Equipment" },
+            { rank: 460, name: "American Financial", revenue: 8324, profits: null, employees: 8700, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 461, name: "Rockwell Automation", revenue: 8264, profits: null, employees: 27000, sector: "Electronics, Electrical Equip." },
+            { rank: 462, name: "Solventum", revenue: 8254, profits: null, employees: 22000, sector: "Medical Products and Equipment" },
+            { rank: 463, name: "Old Republic International", revenue: 8232, profits: null, employees: 9400, sector: "Insurance: Property and Casualty (Stock)" },
+            { rank: 464, name: "Securian Financial", revenue: 8226, profits: null, employees: 5570, sector: "Insurance: Life, Health (Stock)" },
+            { rank: 465, name: "Prologis", revenue: 8202, profits: null, employees: 2703, sector: "Real Estate" },
+            { rank: 466, name: "J.M. Smucker", revenue: 8179, profits: null, employees: 9000, sector: "Food Consumer Products" },
+            { rank: 467, name: "Taylor Morrison Home", revenue: 8168, profits: null, employees: 3000, sector: "Homebuilders" },
+            { rank: 468, name: "XPO", revenue: 8072, profits: null, employees: 39500, sector: "Transportation and Logistics" },
+            { rank: 469, name: "Voya Financial", revenue: 8050, profits: null, employees: 10000, sector: "Diversified Financials" },
+            { rank: 470, name: "Palo Alto Networks", revenue: 8028, profits: null, employees: 15289, sector: "Network and Other Communications Equipment" },
+            { rank: 471, name: "Vertiv", revenue: 8012, profits: null, employees: 31000, sector: "Electronics, Electrical Equip." },
+            { rank: 472, name: "Welltower", revenue: 7991, profits: null, employees: 685, sector: "Real Estate" },
+            { rank: 473, name: "Foot Locker", revenue: 7988, profits: null, employees: 30223, sector: "Specialty Retailers: Apparel" },
+            { rank: 474, name: "Par Pacific", revenue: 7975, profits: null, employees: 1787, sector: "Petroleum Refining" },
+            { rank: 475, name: "TransDigm", revenue: 7940, profits: null, employees: 16600, sector: "Aerospace & Defense" },
+            { rank: 476, name: "Commercial Metals", revenue: 7926, profits: null, employees: 13178, sector: "Metals" },
+            { rank: 477, name: "Post Holdings", revenue: 7923, profits: null, employees: 11480, sector: "Food Consumer Products" },
+            { rank: 478, name: "Masco", revenue: 7828, profits: null, employees: 18000, sector: "Home Equipment, Furnishings" },
+            { rank: 479, name: "Rush Enterprises", revenue: 7805, profits: null, employees: 7882, sector: "Automotive Retailing, Services" },
+            { rank: 480, name: "KBR", revenue: 7742, profits: null, employees: 38000, sector: "Information Technology Services" },
+            { rank: 481, name: "Sprouts Farmers Market", revenue: 7719, profits: null, employees: 35000, sector: "Food & Drug Stores" },
+            { rank: 482, name: "Williams-Sonoma", revenue: 7712, profits: null, employees: 19600, sector: "Specialty Retailers: Other" },
+            { rank: 483, name: "Zimmer Biomet", revenue: 7679, profits: null, employees: 17000, sector: "Medical Products and Equipment" },
+            { rank: 484, name: "CACI International", revenue: 7660, profits: null, employees: 24000, sector: "Information Technology Services" },
+            { rank: 485, name: "Microchip Technology", revenue: 7634, profits: null, employees: 22300, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 486, name: "Watsco", revenue: 7618, profits: null, employees: 7258, sector: "Wholesalers: Diversified" },
+            { rank: 487, name: "Newell Brands", revenue: 7582, profits: null, employees: 23700, sector: "Home Equipment, Furnishings" },
+            { rank: 488, name: "ARKO", revenue: 7571, profits: null, employees: 11772, sector: "Specialty Retailers: Other" },
+            { rank: 489, name: "Sanmina", revenue: 7568, profits: null, employees: 34500, sector: "Semiconductors and Other Electronic Components" },
+            { rank: 490, name: "Electronic Arts", revenue: 7562, profits: null, employees: 13700, sector: "Entertainment" },
+            { rank: 491, name: "Yum Brands", revenue: 7549, profits: null, employees: 31691, sector: "Food Services" },
+            { rank: 492, name: "Fastenal", revenue: 7546, profits: null, employees: 20958, sector: "Wholesalers: Diversified" },
+            { rank: 493, name: "CMS Energy", revenue: 7515, profits: null, employees: 8324, sector: "Utilities: Gas and Electric" },
+            { rank: 494, name: "Monster Beverage", revenue: 7493, profits: null, employees: 6043, sector: "Beverages" },
+            { rank: 495, name: "Endeavor", revenue: 7483, profits: null, employees: 10000, sector: "Entertainment" },
+            { rank: 496, name: "Science Applications International", revenue: 7479, profits: null, employees: 24000, sector: "Information Technology Services" },
+            { rank: 497, name: "Core & Main", revenue: 7441, profits: null, employees: 5700, sector: "Wholesalers: Diversified" },
+            { rank: 498, name: "Howmet Aerospace", revenue: 7430, profits: null, employees: 23930, sector: "Aerospace & Defense" },
+            { rank: 499, name: "Ingredion", revenue: 7430, profits: null, employees: 11200, sector: "Food Production" },
+            { rank: 500, name: "Vulcan Materials", revenue: 7418, profits: null, employees: 11971, sector: "Building Materials, Glass" }
         ];
 
-        // Sector colors
         const sectorColors = {
-            "Technology": "#6366f1",
-            "Health Care": "#10b981",
-            "Financials": "#f59e0b",
-            "Retailing": "#ec4899",
-            "Energy": "#ef4444",
-            "Motor Vehicles & Parts": "#8b5cf6",
-            "Media": "#06b6d4",
-            "Aerospace & Defense": "#84cc16",
-            "Telecommunications": "#14b8a6",
-            "Food, Beverages & Tobacco": "#f97316",
-            "Transportation": "#a855f7",
-            "Household Products": "#d946ef",
-            "Industrials": "#64748b",
-            "Hotels, Restaurants & Leisure": "#fb7185",
-            "Apparel": "#c084fc",
-            "Real Estate": "#0ea5e9",
-            "Specialty Retailers: Apparel": "#e11d48",
-            "Petroleum Refining": "#78350f",
+            "General Merchandisers": "#6366f1",
+            "Internet Services and Retailing": "#8b5cf6",
+            "Health Care: Insurance and Managed Care": "#10b981",
+            "Computers, Office Equipment": "#3b82f6",
+            "Health Care: Pharmacy and Other Services": "#14b8a6",
+            "Insurance: Property and Casualty (Stock)": "#f59e0b",
+            "Insurance: Property and Casualty (Mutual)": "#eab308",
+            "Petroleum Refining": "#ef4444",
+            "Wholesalers: Health Care": "#06b6d4",
+            "Commercial Banks": "#f97316",
+            "Computer Software": "#a855f7",
+            "Motor Vehicles & Parts": "#ec4899",
+            "Telecommunications": "#0ea5e9",
+            "Diversified Financials": "#84cc16",
+            "Semiconductors and Other Electronic Components": "#6366f1",
+            "Food & Drug Stores": "#22c55e",
+            "Specialty Retailers: Other": "#d946ef",
+            "Specialty Retailers: Apparel": "#f472b6",
+            "Pipelines": "#78716c",
+            "Aerospace & Defense": "#64748b",
+            "Wholesalers: Food and Grocery": "#059669",
+            "Insurance: Life, Health (Stock)": "#fb923c",
+            "Insurance: Life, Health (Mutual)": "#fbbf24",
+            "Health Care: Medical Facilities": "#2dd4bf",
+            "Airlines": "#38bdf8",
+            "Construction and Farm Machinery": "#a3a3a3",
+            "Pharmaceuticals": "#c084fc",
+            "Information Technology Services": "#818cf8",
+            "Food Consumer Products": "#4ade80",
+            "Entertainment": "#f43f5e",
+            "Mail, Package and Freight Delivery": "#fb7185",
+            "Food Production": "#86efac",
+            "Household and Personal Products": "#fda4af",
+            "Industrial Machinery": "#9ca3af",
+            "Network and Other Communications Equipment": "#7dd3fc",
+            "Apparel": "#e879f9",
+            "Beverages": "#34d399",
+            "Mining, Crude-Oil Production": "#b45309",
+            "Securities": "#fcd34d",
+            "Wholesalers: Electronics and Office Equipment": "#5eead4",
+            "Tobacco": "#92400e",
+            "Homebuilders": "#d97706",
+            "Food Services": "#fb923c",
+            "Financial Data Services": "#a78bfa",
+            "Real Estate": "#2563eb",
+            "Energy": "#dc2626",
+            "Chemicals": "#65a30d",
             "Metals": "#71717a",
-            "Food Consumer Products": "#ea580c",
-            "Home Equipment, Furnishings": "#be185d",
-            "Automotive Retailing, Services": "#7c3aed",
-            "Information Technology Services": "#3b82f6",
-            "Food & Drug Stores": "#16a34a",
-            "Specialty Retailers: Other": "#db2777",
-            "Medical Products and Equipment": "#059669",
-            "Semiconductors and Other Electronic Components": "#4f46e5",
-            "Wholesalers: Diversified": "#0891b2",
-            "Entertainment": "#c026d3",
-            "Food Services": "#dc2626",
+            "Railroads": "#475569",
+            "Hotels, Casinos, Resorts": "#e11d48",
+            "Oil and Gas Equipment, Services": "#7c2d12",
             "Utilities: Gas and Electric": "#eab308",
-            "Beverages": "#2563eb",
-            "Food Production": "#65a30d",
-            "Building Materials, Glass": "#a16207",
+            "Transportation and Logistics": "#0891b2",
+            "Scientific, Photographic and Control Equipment": "#7c3aed",
+            "Medical Products and Equipment": "#06b6d4",
+            "Wholesalers: Diversified": "#0d9488",
+            "Engineering & Construction": "#57534e",
+            "Waste Management": "#84cc16",
+            "Diversified Outsourcing Services": "#c026d3",
+            "Advertising, Marketing": "#db2777",
+            "Building Materials, Glass": "#ca8a04",
+            "Packaging, Containers": "#737373",
+            "Electronics, Electrical Equip.": "#4f46e5",
+            "Home Equipment, Furnishings": "#be185d",
+            "Trucking, Truck Leasing": "#1d4ed8",
+            "Automotive Retailing, Services": "#7c3aed",
+            "Publishing, Printing": "#94a3b8"
         };
 
-        // State
         let currentData = [...fortune500Data];
         let sortBy = 'rank';
         let sortOrder = 'asc';
         let charts = {};
 
-        // Utility functions
         function formatNumber(num) {
             if (num >= 1000000) return `$${(num / 1000000).toFixed(2)}T`;
             if (num >= 1000) return `$${(num / 1000).toFixed(1)}B`;
@@ -673,7 +1059,6 @@
             return num.toLocaleString();
         }
 
-        // Initialize sectors dropdown
         function initSectors() {
             const sectors = [...new Set(fortune500Data.map(d => d.sector))].sort();
             const select = document.getElementById('sectorFilter');
@@ -685,20 +1070,19 @@
             });
         }
 
-        // Update stats cards
         function updateStats() {
             const totals = {
                 revenue: currentData.reduce((sum, d) => sum + (d.revenue || 0), 0),
-                profits: currentData.reduce((sum, d) => sum + (d.profits || 0), 0),
                 employees: currentData.reduce((sum, d) => sum + (d.employees || 0), 0),
-                marketValue: currentData.reduce((sum, d) => sum + (d.marketValue || 0), 0),
+                companies: currentData.length,
+                sectors: new Set(currentData.map(d => d.sector)).size
             };
 
             const stats = [
                 { label: 'Total Revenue', value: formatNumber(totals.revenue), accent: '#6366f1', icon: '📊' },
-                { label: 'Total Profits', value: formatNumber(totals.profits), accent: '#10b981', icon: '💰' },
-                { label: 'Market Value', value: formatNumber(totals.marketValue), accent: '#f59e0b', icon: '📈' },
-                { label: 'Employees', value: formatCompact(totals.employees), accent: '#ec4899', icon: '👥' },
+                { label: 'Companies', value: totals.companies.toLocaleString(), accent: '#10b981', icon: '🏢' },
+                { label: 'Total Employees', value: formatCompact(totals.employees), accent: '#f59e0b', icon: '👥' },
+                { label: 'Sectors', value: totals.sectors, accent: '#ec4899', icon: '📁' },
             ];
 
             const grid = document.getElementById('statsGrid');
@@ -711,11 +1095,10 @@
             `).join('');
         }
 
-        // Update table
         function updateTable() {
             const tbody = document.getElementById('tableBody');
             tbody.innerHTML = currentData.map((company, i) => `
-                <tr class="fade-in" style="animation-delay: ${i * 0.02}s">
+                <tr class="fade-in" style="animation-delay: ${Math.min(i * 0.01, 0.5)}s">
                     <td style="text-align: center;">
                         <span class="rank-badge ${company.rank <= 10 ? 'top10' : ''}">${company.rank}</span>
                     </td>
@@ -726,19 +1109,13 @@
                         </span>
                     </td>
                     <td class="mono" style="text-align: right;">${formatNumber(company.revenue)}</td>
-                    <td class="mono ${company.profits !== null && company.profits < 0 ? 'text-negative' : ''}" style="text-align: right;">
-                        ${company.profits !== null ? (company.profits < 0 ? '-' : '') + formatNumber(Math.abs(company.profits)) : 'N/A'}
-                    </td>
-                    <td class="mono" style="text-align: right;">${company.marketValue ? formatNumber(company.marketValue) : 'N/A'}</td>
                     <td class="mono" style="text-align: right;">${company.employees ? formatCompact(company.employees) : 'N/A'}</td>
                 </tr>
             `).join('');
 
-            document.getElementById('tableCount').textContent = `Showing ${currentData.length} companies`;
-            document.getElementById('tableSource').textContent = 'Source: Fortune 500 (2025 Official List)';
+            document.getElementById('tableCount').textContent = `Showing ${currentData.length} of 500 companies`;
         }
 
-        // Filter and sort data
         function filterAndSort() {
             const searchTerm = document.getElementById('searchInput').value.toLowerCase();
             const sector = document.getElementById('sectorFilter').value;
@@ -763,7 +1140,6 @@
             updateCharts();
         }
 
-        // Sort handler
         function handleSort(column) {
             if (sortBy === column) {
                 sortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
@@ -772,7 +1148,6 @@
                 sortOrder = column === 'rank' ? 'asc' : 'desc';
             }
 
-            // Update header styling
             document.querySelectorAll('th').forEach(th => {
                 th.classList.remove('sorted');
                 th.textContent = th.textContent.replace(' ↑', '').replace(' ↓', '');
@@ -784,7 +1159,6 @@
             filterAndSort();
         }
 
-        // View toggle
         function setView(view) {
             document.body.classList.toggle('charts-view', view === 'charts');
             document.getElementById('tableBtn').classList.toggle('active', view === 'table');
@@ -794,7 +1168,6 @@
             }
         }
 
-        // Initialize and update charts
         function updateCharts() {
             const chartOptions = {
                 responsive: true,
@@ -840,19 +1213,19 @@
                 }
             });
 
-            // Sector Chart
+            // Sector Revenue Chart
             const sectorData = {};
             currentData.forEach(d => {
                 if (!sectorData[d.sector]) sectorData[d.sector] = 0;
                 sectorData[d.sector] += d.revenue;
             });
-            const sectorEntries = Object.entries(sectorData).sort((a, b) => b[1] - a[1]);
+            const sectorEntries = Object.entries(sectorData).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
             if (charts.sector) charts.sector.destroy();
             charts.sector = new Chart(document.getElementById('sectorChart'), {
                 type: 'doughnut',
                 data: {
-                    labels: sectorEntries.map(([s]) => s),
+                    labels: sectorEntries.map(([s]) => s.length > 25 ? s.substring(0, 22) + '...' : s),
                     datasets: [{
                         data: sectorEntries.map(([, v]) => v),
                         backgroundColor: sectorEntries.map(([s]) => sectorColors[s] || '#6366f1'),
@@ -865,54 +1238,26 @@
                     plugins: {
                         legend: {
                             position: 'right',
-                            labels: { color: '#64748b', font: { family: 'DM Sans', size: 11 }, boxWidth: 12 }
+                            labels: { color: '#64748b', font: { family: 'DM Sans', size: 10 }, boxWidth: 12 }
                         }
                     }
                 }
             });
 
-            // Growth Chart
-            const growthData = [...currentData]
-                .filter(d => d.revenueChange !== null)
-                .sort((a, b) => b.revenueChange - a.revenueChange)
-                .slice(0, 8);
-
-            if (charts.growth) charts.growth.destroy();
-            charts.growth = new Chart(document.getElementById('growthChart'), {
-                type: 'bar',
-                data: {
-                    labels: growthData.map(d => d.name),
-                    datasets: [{
-                        data: growthData.map(d => d.revenueChange),
-                        backgroundColor: '#10b981',
-                        borderRadius: 4,
-                    }]
-                },
-                options: {
-                    ...chartOptions,
-                    plugins: { ...chartOptions.plugins, legend: { display: false } },
-                    scales: {
-                        ...chartOptions.scales,
-                        x: { ...chartOptions.scales.x, ticks: { ...chartOptions.scales.x.ticks, maxRotation: 45 } },
-                        y: { ...chartOptions.scales.y, ticks: { ...chartOptions.scales.y.ticks, callback: v => `${v}%` } }
-                    }
-                }
-            });
-
-            // Profit Chart
-            const profitData = [...currentData]
-                .filter(d => d.profits > 0)
-                .sort((a, b) => b.profits - a.profits)
+            // Employee Chart
+            const employeeData = [...currentData]
+                .filter(d => d.employees > 0)
+                .sort((a, b) => b.employees - a.employees)
                 .slice(0, 10);
 
-            if (charts.profit) charts.profit.destroy();
-            charts.profit = new Chart(document.getElementById('profitChart'), {
+            if (charts.employee) charts.employee.destroy();
+            charts.employee = new Chart(document.getElementById('employeeChart'), {
                 type: 'bar',
                 data: {
-                    labels: profitData.map(d => d.name),
+                    labels: employeeData.map(d => d.name),
                     datasets: [{
-                        data: profitData.map(d => d.profits),
-                        backgroundColor: '#f59e0b',
+                        data: employeeData.map(d => d.employees),
+                        backgroundColor: '#10b981',
                         borderRadius: 4,
                     }]
                 },
@@ -922,7 +1267,36 @@
                     plugins: { ...chartOptions.plugins, legend: { display: false } },
                     scales: {
                         ...chartOptions.scales,
-                        x: { ...chartOptions.scales.x, ticks: { ...chartOptions.scales.x.ticks, callback: v => `$${(v/1000).toFixed(0)}B` } }
+                        x: { ...chartOptions.scales.x, ticks: { ...chartOptions.scales.x.ticks, callback: v => `${(v/1000).toFixed(0)}K` } }
+                    }
+                }
+            });
+
+            // Sector Count Chart
+            const sectorCount = {};
+            currentData.forEach(d => {
+                if (!sectorCount[d.sector]) sectorCount[d.sector] = 0;
+                sectorCount[d.sector]++;
+            });
+            const sectorCountEntries = Object.entries(sectorCount).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+            if (charts.sectorCount) charts.sectorCount.destroy();
+            charts.sectorCount = new Chart(document.getElementById('sectorCountChart'), {
+                type: 'bar',
+                data: {
+                    labels: sectorCountEntries.map(([s]) => s.length > 20 ? s.substring(0, 17) + '...' : s),
+                    datasets: [{
+                        data: sectorCountEntries.map(([, v]) => v),
+                        backgroundColor: '#f59e0b',
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: { ...chartOptions.plugins, legend: { display: false } },
+                    scales: {
+                        ...chartOptions.scales,
+                        x: { ...chartOptions.scales.x, ticks: { ...chartOptions.scales.x.ticks, maxRotation: 45 } }
                     }
                 }
             });
